@@ -74,7 +74,11 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
           aria-label={brand.name}
           className="group flex min-w-0 items-center gap-2.5 tracking-[0.16em]"
         >
-          <span className="max-w-[190px] truncate text-[19px] font-bold uppercase sm:max-w-[340px] sm:text-[21px] lg:max-w-none">
+          <span
+            className={`max-w-[190px] truncate text-[19px] font-bold uppercase transition-colors duration-300 sm:max-w-[340px] sm:text-[21px] lg:max-w-none ${
+              scrolled ? 'text-[#B56B27]' : 'text-[#E8A864]'
+            }`}
+          >
             {brand.name}
           </span>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C48F56]" />

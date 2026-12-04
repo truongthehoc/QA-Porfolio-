@@ -283,7 +283,13 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
             }`}
           >
             <div className="flex min-w-0 items-center gap-2.5 tracking-[0.16em]">
-              <span className="truncate text-[16px] font-bold uppercase sm:text-[18px]">
+              <span
+                className={`truncate text-[16px] font-bold uppercase sm:text-[18px] ${
+                  headerPreviewMode === 'dark'
+                    ? 'text-[#E8A864]'
+                    : 'text-[#B56B27]'
+                }`}
+              >
                 {brandDraft.name.trim() || 'Tên thương hiệu'}
               </span>
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C48F56]" />

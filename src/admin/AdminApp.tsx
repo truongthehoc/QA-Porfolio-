@@ -147,7 +147,7 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             title={state.brand.name}
-            className="truncate text-[17px] font-bold tracking-[0.18em] uppercase"
+            className="truncate text-[17px] font-bold tracking-[0.18em] text-[#E09B54] uppercase"
           >
             {state.brand.name}
           </span>

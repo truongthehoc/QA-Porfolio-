@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, Lock, Sparkles } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react'
 import { usePortfolio } from '../context/PortfolioContext'
 import { SmartImage } from '../components/SmartImage'
 
@@ -9,7 +9,7 @@ interface AdminLoginProps {
 
 export function AdminLogin({ onBackToSite }: AdminLoginProps) {
   const { state, login } = usePortfolio()
-  const [email, setEmail] = useState('admin@quanganh.photo')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -113,7 +113,7 @@ export function AdminLogin({ onBackToSite }: AdminLoginProps) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@quanganh.photo"
+                placeholder="Nhập email quản trị"
                 className="mt-2 w-full border border-[#E2E2DC] bg-[#FAFAFA] px-4 py-3 text-[14px] text-[#111111] transition-colors focus:border-[#C48F56] focus:bg-white focus:outline-none"
               />
             </div>
@@ -164,31 +164,6 @@ export function AdminLogin({ onBackToSite }: AdminLoginProps) {
               {submitting ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
             </button>
           </form>
-
-          {/* Discreet Quick-Fill Demo Credential Card */}
-          <div className="mt-8 border border-[#EAEAE6] bg-[#F8F8F6] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.1em] text-[#111111] uppercase">
-                <Sparkles className="h-3.5 w-3.5 text-[#C48F56]" />
-                Tài khoản mặc định
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('admin@quanganh.photo')
-                  setPassword('admin123')
-                  setError(null)
-                }}
-                className="text-[11px] font-semibold text-[#C48F56] hover:underline cursor-pointer"
-              >
-                Điền nhanh
-              </button>
-            </div>
-            <p className="mt-1.5 text-[12px] font-light text-[#666662]">
-              Email: <strong className="font-medium text-[#111111]">admin@quanganh.photo</strong> · Mật khẩu:{' '}
-              <strong className="font-medium text-[#111111]">admin123</strong>
-            </p>
-          </div>
         </div>
 
         <p className="text-[11.5px] font-light text-[#999993]">
