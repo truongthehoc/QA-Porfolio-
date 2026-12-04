@@ -42,6 +42,7 @@ export interface PhotoItem {
 export const BRAND = {
   name: 'Quang Anh',
   monogram: 'QA',
+  faviconSrc: '',
   pageTitle: {
     vi: 'Quang Anh — Nhiếp ảnh Đời thường, Chân dung & Em bé',
     en: 'Quang Anh — Street, Editorial Portrait & Children Photography',

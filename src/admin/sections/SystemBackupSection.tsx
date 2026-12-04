@@ -5,11 +5,13 @@ import {
   Download,
   FolderLock,
   Gauge,
+  Globe,
   HardDrive,
   RefreshCw,
   RotateCcw,
   Save,
   Sparkles,
+  Trash2,
   Upload,
   XCircle,
 } from 'lucide-react'
@@ -17,6 +19,7 @@ import { usePortfolio } from '../../context/PortfolioContext'
 import {
   formatBytes,
   OPTIMIZATION_PROFILES,
+  optimizeAndUploadFavicon,
   type ImageQualityPreset,
 } from '../../services/imageOptimizer'
 import type { BrandConfig } from '../../types/cms'
@@ -61,7 +64,10 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
   const [isCheckingDb, setIsCheckingDb] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
+  const [isUploadingFavicon, setIsUploadingFavicon] = useState(false)
+  const [isFaviconDragOver, setIsFaviconDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const faviconInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setBrandDraft(state.brand)
@@ -76,6 +82,7 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
     return (
       brandDraft.name !== state.brand.name ||
       brandDraft.monogram !== state.brand.monogram ||
+      (brandDraft.faviconSrc ?? '') !== (state.brand.faviconSrc ?? '') ||
       brandDraft.copyrightYear !== state.brand.copyrightYear ||
       brandDraft.tagline.vi !== state.brand.tagline.vi ||
       brandDraft.tagline.en !== state.brand.tagline.en ||
@@ -83,6 +90,26 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
       brandDraft.pageTitle.en !== state.brand.pageTitle.en
     )
   }, [brandDraft, state.brand])
+
+  const handleFaviconUpload = async (files: FileList | null) => {
+    if (!files || !files[0]) return
+    setIsUploadingFavicon(true)
+    try {
+      const uploaded = await optimizeAndUploadFavicon(files[0])
+      setBrandDraft((prev) => ({ ...prev, faviconSrc: uploaded.src }))
+      onNotify(
+        `Đã tải Favicon (${uploaded.format}, ${formatBytes(uploaded.bytes)}) — nhấn "Lưu cấu hình" để áp dụng`
+      )
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải tệp Favicon. Vui lòng thử định dạng .ico, .png, .svg hoặc .webp.'
+      )
+    } finally {
+      setIsUploadingFavicon(false)
+    }
+  }
 
   const handleBrandNameChange = (nextName: string) => {
     setBrandError(null)
@@ -109,6 +136,7 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
       ...brandDraft,
       name: cleanName,
       monogram: brandDraft.monogram.trim().toUpperCase(),
+      faviconSrc: (brandDraft.faviconSrc ?? '').trim(),
       copyrightYear: brandDraft.copyrightYear.trim() || state.brand.copyrightYear,
       pageTitle: {
         vi: brandDraft.pageTitle.vi.trim() || cleanName,
@@ -489,6 +517,136 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
               }
               className="mt-1.5 w-full border border-[#E2E2DC] bg-[#FAFAFA] px-3.5 py-2 text-[13px] transition-colors focus:border-[#C48F56] focus:bg-white focus:outline-none"
             />
+          </div>
+
+          {/* Favicon Upload & Live Browser Tab Preview */}
+          <div className="md:col-span-12">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsFaviconDragOver(true)
+              }}
+              onDragLeave={() => setIsFaviconDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setIsFaviconDragOver(false)
+                void handleFaviconUpload(e.dataTransfer.files)
+              }}
+              className={`mt-1 border p-4 transition-colors ${
+                isFaviconDragOver
+                  ? 'border-[#C48F56] bg-[#FCF9F4]'
+                  : 'border-[#EAEAE6] bg-[#FAFAFA]'
+              }`}
+            >
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-start gap-4">
+                  {/* 48x48 Square Icon Preview */}
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-[#E2E2DC] bg-white p-1.5 shadow-2xs">
+                    {brandDraft.faviconSrc ? (
+                      <img
+                        src={brandDraft.faviconSrc}
+                        alt="Favicon preview"
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <Globe className="h-6 w-6 text-[#B5B5AE]" strokeWidth={1.6} />
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[12.5px] font-semibold text-[#111111]">
+                        Favicon (Biểu tượng tab trình duyệt)
+                      </span>
+                      {brandDraft.faviconSrc && (
+                        <span className="bg-[#F3FAF7] px-2 py-0.5 text-[10px] font-semibold text-[#1F7A5A]">
+                          Đã thiết lập
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[12px] font-light text-[#666662]">
+                      Hỗ trợ <code className="bg-white px-1 text-[#111111]">.ico</code>,{' '}
+                      <code className="bg-white px-1 text-[#111111]">.png</code>,{' '}
+                      <code className="bg-white px-1 text-[#111111]">.svg</code>,{' '}
+                      <code className="bg-white px-1 text-[#111111]">.webp</code> (ảnh vuông sẽ tự căn giữa & tối ưu 192×192 PNG). Có thể kéo-thả trực tiếp vào khung này.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                      <input
+                        ref={faviconInputRef}
+                        type="file"
+                        accept=".ico,.png,.svg,.webp,.jpg,.jpeg,image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml,image/webp,image/jpeg"
+                        className="hidden"
+                        onChange={(e) => {
+                          void handleFaviconUpload(e.target.files)
+                          e.target.value = ''
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={isUploadingFavicon}
+                        onClick={() => faviconInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 bg-[#966D29] px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-white uppercase transition-colors hover:bg-[#78551D] disabled:opacity-50 cursor-pointer"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        {isUploadingFavicon ? 'Đang tải lên...' : 'Tải Favicon'}
+                      </button>
+
+                      {brandDraft.faviconSrc && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBrandDraft((prev) => ({ ...prev, faviconSrc: '' }))
+                          }
+                          className="inline-flex items-center gap-1.5 border border-[#EED8D8] bg-white px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[#9E2B2B] uppercase transition-colors hover:bg-[#FDF4F4] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Xóa
+                        </button>
+                      )}
+
+                      <input
+                        type="text"
+                        value={brandDraft.faviconSrc ?? ''}
+                        onChange={(e) =>
+                          setBrandDraft((prev) => ({
+                            ...prev,
+                            faviconSrc: e.target.value,
+                          }))
+                        }
+                        placeholder="/uploads/... hoặc đường dẫn URL biểu tượng"
+                        className="min-w-[210px] flex-1 border border-[#E2E2DC] bg-white px-3 py-1.5 text-[12px] text-[#111111] focus:border-[#C48F56] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Mini Browser Tab Preview */}
+                <div className="shrink-0 lg:w-[250px]">
+                  <span className="block text-[10px] font-semibold tracking-[0.12em] text-[#777772] uppercase">
+                    Xem trước tab trình duyệt
+                  </span>
+                  <div className="mt-1.5 rounded-t-md border border-[#DCDCD6] bg-[#EAEAE6] px-2 pt-2">
+                    <div className="flex items-center gap-2 rounded-t-md bg-white px-3 py-1.5 shadow-2xs">
+                      <div className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden">
+                        {brandDraft.faviconSrc ? (
+                          <img
+                            src={brandDraft.faviconSrc}
+                            alt=""
+                            className="h-4 w-4 object-contain"
+                          />
+                        ) : (
+                          <Globe className="h-3.5 w-3.5 text-[#999993]" />
+                        )}
+                      </div>
+                      <span className="truncate text-[11.5px] font-medium text-[#1F2124]">
+                        {brandDraft.pageTitle.vi || brandDraft.name || 'Photography Portfolio'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </form>

@@ -16,6 +16,10 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
       },
+      '/favicon.ico': {
+        target: apiTarget,
+        changeOrigin: true,
+      },
     },
   },
 })

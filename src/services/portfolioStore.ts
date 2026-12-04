@@ -45,6 +45,7 @@ export function createEmptyState(): PortfolioState {
     brand: {
       name: '',
       monogram: '',
+      faviconSrc: '',
       pageTitle: { vi: '', en: '' },
       tagline: { vi: '', en: '' },
       location: { vi: '', en: '' },

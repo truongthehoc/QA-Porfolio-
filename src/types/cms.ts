@@ -17,6 +17,7 @@ export interface CategoryItem {
 export interface BrandConfig {
   name: string
   monogram: string
+  faviconSrc: string
   pageTitle: LocalizedText
   tagline: LocalizedText
   location: LocalizedText

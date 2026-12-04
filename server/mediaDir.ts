@@ -25,17 +25,23 @@ export function getUploadSubdirForNow(): {
   return { absDir, relPosixDir: `${yyyy}/${mm}` }
 }
 
+export function resolveUploadedFilePath(url?: string | null): string | null {
+  if (!url || !url.startsWith('/uploads/')) return null
+  const root = getUploadRootDir()
+  const relativePath = url.slice('/uploads/'.length)
+  const target = path.resolve(root, relativePath)
+  const normalizedRoot = root.endsWith(path.sep) ? root : `${root}${path.sep}`
+  if (!target.startsWith(normalizedRoot)) return null
+  return target
+}
+
 /**
  * Safely deletes an uploaded image if and only if its URL starts with /uploads/
  * and resolves inside getUploadRootDir() (prevents path traversal).
  */
 export function deleteUploadedUrl(url?: string | null): boolean {
-  if (!url || !url.startsWith('/uploads/')) return false
-  const root = getUploadRootDir()
-  const relativePath = url.slice('/uploads/'.length)
-  const target = path.resolve(root, relativePath)
-  const normalizedRoot = root.endsWith(path.sep) ? root : `${root}${path.sep}`
-  if (!target.startsWith(normalizedRoot)) return false
+  const target = resolveUploadedFilePath(url)
+  if (!target) return false
   try {
     if (fs.existsSync(target) && fs.statSync(target).isFile()) {
       fs.unlinkSync(target)
@@ -100,9 +106,13 @@ export function readUploadAsDataUrl(url: string): string | null {
         ? 'image/webp'
         : ext === '.png'
           ? 'image/png'
-          : ext === '.gif'
-            ? 'image/gif'
-            : 'image/jpeg'
+          : ext === '.ico'
+            ? 'image/x-icon'
+            : ext === '.svg'
+              ? 'image/svg+xml'
+              : ext === '.gif'
+                ? 'image/gif'
+                : 'image/jpeg'
     return `data:${mime};base64,${buf.toString('base64')}`
   } catch {
     return null

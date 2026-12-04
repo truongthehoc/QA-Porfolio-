@@ -333,6 +333,72 @@ export async function optimizeAndStoreImage(
   }
 }
 
+export interface UploadedFaviconResult {
+  src: string
+  bytes: number
+  format: string
+}
+
+/**
+ * Prepares and uploads a site favicon:
+ * - Preserves `.ico` and `.svg` files directly for vector/multi-size fidelity.
+ * - Center-crops and scales raster images (PNG/WebP/JPG) to crisp 192×192 PNG
+ *   (preserving transparency) for universal browser tab & Apple Touch Icon support.
+ */
+export async function optimizeAndUploadFavicon(
+  file: File
+): Promise<UploadedFaviconResult> {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Dung lượng tệp favicon tối đa 5MB.')
+  }
+
+  const lowerName = file.name.toLowerCase()
+  const mime = file.type.toLowerCase()
+
+  const isIco =
+    lowerName.endsWith('.ico') ||
+    mime === 'image/x-icon' ||
+    mime === 'image/vnd.microsoft.icon'
+  const isSvg = lowerName.endsWith('.svg') || mime === 'image/svg+xml'
+
+  if (isIco || isSvg) {
+    const filename = isIco ? 'favicon.ico' : 'favicon.svg'
+    const uploaded = await apiClient.uploadFavicon(file, filename)
+    return {
+      src: uploaded.src,
+      bytes: file.size,
+      format: isIco ? 'ICO' : 'SVG',
+    }
+  }
+
+  const decoded = await decodeImageSource(file)
+  try {
+    const { source, width: srcW, height: srcH } = decoded
+    const cropSize = Math.min(srcW, srcH)
+    const sx = Math.floor((srcW - cropSize) / 2)
+    const sy = Math.floor((srcH - cropSize) / 2)
+
+    const targetSize = 192
+    const canvas = document.createElement('canvas')
+    canvas.width = targetSize
+    canvas.height = targetSize
+    const ctx = canvas.getContext('2d')!
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(source, sx, sy, cropSize, cropSize, 0, 0, targetSize, targetSize)
+
+    const pngBlob = await canvasToBlob(canvas, 'image/png', 1)
+    const uploaded = await apiClient.uploadFavicon(pngBlob, 'favicon.png')
+    return {
+      src: uploaded.src,
+      bytes: pngBlob.size,
+      format: 'PNG 192×192',
+    }
+  } finally {
+    decoded.cleanup()
+  }
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`

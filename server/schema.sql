@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS `brand_config` (
   `id` TINYINT UNSIGNED NOT NULL PRIMARY KEY,
   `name` VARCHAR(160) NOT NULL,
   `monogram` VARCHAR(16) NOT NULL DEFAULT 'QA',
+  `favicon_src` VARCHAR(512) NOT NULL DEFAULT '',
   `page_title_vi` VARCHAR(255) NOT NULL DEFAULT '',
   `page_title_en` VARCHAR(255) NOT NULL DEFAULT '',
   `tagline_vi` TEXT NOT NULL,

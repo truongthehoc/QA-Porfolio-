@@ -82,6 +82,7 @@ async function createTables(conn: Pool): Promise<void> {
       \`id\` TINYINT UNSIGNED NOT NULL PRIMARY KEY,
       \`name\` VARCHAR(160) NOT NULL,
       \`monogram\` VARCHAR(16) NOT NULL DEFAULT 'QA',
+      \`favicon_src\` VARCHAR(512) NOT NULL DEFAULT '',
       \`page_title_vi\` VARCHAR(255) NOT NULL DEFAULT '',
       \`page_title_en\` VARCHAR(255) NOT NULL DEFAULT '',
       \`tagline_vi\` TEXT NOT NULL,
@@ -223,6 +224,20 @@ async function createTables(conn: Pool): Promise<void> {
       INDEX \`idx_logs_time\` (\`timestamp\`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `)
+
+  // Safe idempotent migration for existing databases missing brand_config.favicon_src
+  const [faviconColRows] = await conn.query<RowDataPacket[]>(
+    `SELECT COLUMN_NAME
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'brand_config'
+       AND COLUMN_NAME = 'favicon_src'`
+  )
+  if (faviconColRows.length === 0) {
+    await conn.query(
+      "ALTER TABLE `brand_config` ADD COLUMN `favicon_src` VARCHAR(512) NOT NULL DEFAULT '' AFTER `monogram`"
+    )
+  }
 }
 
 export async function seedFullState(
@@ -263,13 +278,14 @@ export async function seedFullState(
   if (Number(brandRows[0]?.cnt ?? 0) === 0) {
     await conn.query(
       `INSERT INTO brand_config (
-        id, name, monogram, page_title_vi, page_title_en,
+        id, name, monogram, favicon_src, page_title_vi, page_title_en,
         tagline_vi, tagline_en, location_vi, location_en,
         email, phone, instagram, instagram_handle, facebook, copyright_year
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         seed.brand.name,
         seed.brand.monogram,
+        seed.brand.faviconSrc ?? '',
         seed.brand.pageTitle.vi,
         seed.brand.pageTitle.en,
         seed.brand.tagline.vi,
@@ -590,6 +606,7 @@ export async function loadFullPortfolioState(
     ? {
         name: String(brandRow.name),
         monogram: String(brandRow.monogram),
+        faviconSrc: String(brandRow.favicon_src ?? ''),
         pageTitle: {
           vi: String(brandRow.page_title_vi),
           en: String(brandRow.page_title_en),

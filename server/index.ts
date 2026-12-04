@@ -23,6 +23,7 @@ import {
   getUploadStats,
   getUploadSubdirForNow,
   readUploadAsDataUrl,
+  resolveUploadedFilePath,
   writeUploadFromDataUrl,
 } from './mediaDir'
 import { createDefaultState, getTodayDateStr } from '../src/services/portfolioStore'
@@ -397,6 +398,71 @@ app.post(
   }
 )
 
+app.post(
+  '/api/admin/upload-favicon',
+  requireAdmin,
+  upload.single('favicon'),
+  (req: AuthedRequest, res: Response) => {
+    try {
+      const file = req.file
+      if (!file) {
+        res.status(400).json({ ok: false, message: 'Thiếu tệp favicon tải lên.' })
+        return
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        res.status(400).json({
+          ok: false,
+          message: 'Dung lượng favicon tối đa là 5MB.',
+        })
+        return
+      }
+
+      const originalExt = path.extname(file.originalname || '').toLowerCase()
+      const mime = (file.mimetype || '').toLowerCase()
+
+      let ext = ''
+      if (
+        mime === 'image/x-icon' ||
+        mime === 'image/vnd.microsoft.icon' ||
+        originalExt === '.ico'
+      ) {
+        ext = '.ico'
+      } else if (mime === 'image/svg+xml' || originalExt === '.svg') {
+        ext = '.svg'
+      } else if (mime === 'image/png' || originalExt === '.png') {
+        ext = '.png'
+      } else if (mime === 'image/webp' || originalExt === '.webp') {
+        ext = '.webp'
+      } else if (
+        mime === 'image/jpeg' ||
+        mime === 'image/jpg' ||
+        originalExt === '.jpg' ||
+        originalExt === '.jpeg'
+      ) {
+        ext = '.jpg'
+      }
+
+      if (!ext) {
+        res.status(400).json({
+          ok: false,
+          message: 'Định dạng không hỗ trợ. Vui lòng dùng .ico, .png, .svg, .webp hoặc .jpg.',
+        })
+        return
+      }
+
+      const { absDir, relPosixDir } = getUploadSubdirForNow()
+      const stamp = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
+      const fileName = `favicon-${stamp}${ext}`
+      fs.writeFileSync(path.join(absDir, fileName), file.buffer)
+      const src = `/uploads/${relPosixDir}/${fileName}`
+
+      res.json({ ok: true, src })
+    } catch (err) {
+      sendDbError(res, err)
+    }
+  }
+)
+
 // ============================================================================
 // Admin Mutations — Photos
 // ============================================================================
@@ -744,9 +810,19 @@ app.put('/api/admin/brand', requireAdmin, async (req: AuthedRequest, res) => {
       section?: 'about' | 'system'
     }
     const cleanName = brand.name.trim()
+    const nextFaviconSrc = (brand.faviconSrc ?? '').trim()
+
+    const [[existing]] = await conn.query<RowDataPacket[]>(
+      'SELECT favicon_src FROM brand_config WHERE id = 1'
+    )
+    const prevFaviconSrc = existing?.favicon_src ? String(existing.favicon_src) : ''
+    if (prevFaviconSrc && prevFaviconSrc !== nextFaviconSrc) {
+      deleteUploadedUrl(prevFaviconSrc)
+    }
+
     await conn.query(
       `UPDATE brand_config SET
-        name = ?, monogram = ?, page_title_vi = ?, page_title_en = ?,
+        name = ?, monogram = ?, favicon_src = ?, page_title_vi = ?, page_title_en = ?,
         tagline_vi = ?, tagline_en = ?, location_vi = ?, location_en = ?,
         email = ?, phone = ?, instagram = ?, instagram_handle = ?,
         facebook = ?, copyright_year = ?
@@ -754,6 +830,7 @@ app.put('/api/admin/brand', requireAdmin, async (req: AuthedRequest, res) => {
       [
         cleanName,
         brand.monogram.trim().toUpperCase(),
+        nextFaviconSrc,
         brand.pageTitle.vi,
         brand.pageTitle.en,
         brand.tagline.vi,
@@ -993,6 +1070,9 @@ app.get('/api/admin/backup', requireAdmin, async (req: AuthedRequest, res) => {
     const state = await loadFullPortfolioState(conn, true)
     const uploads: Record<string, string> = {}
     const urls = new Set<string>()
+    if (state.brand.faviconSrc?.startsWith('/uploads/')) {
+      urls.add(state.brand.faviconSrc)
+    }
     if (state.about.portraitSrc.startsWith('/uploads/')) {
       urls.add(state.about.portraitSrc)
     }
@@ -1181,6 +1261,26 @@ app.post('/api/admin/reset', requireAdmin, async (req: AuthedRequest, res) => {
   } catch (err) {
     sendDbError(res, err)
   }
+})
+
+// Dynamic /favicon.ico endpoint serving the currently configured uploaded favicon
+app.get('/favicon.ico', async (_req, res) => {
+  try {
+    const conn = await ensureDb()
+    const [[row]] = await conn.query<RowDataPacket[]>(
+      'SELECT favicon_src FROM brand_config WHERE id = 1'
+    )
+    const faviconSrc = row?.favicon_src ? String(row.favicon_src).trim() : ''
+    const filePath = resolveUploadedFilePath(faviconSrc)
+    if (filePath && fs.existsSync(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache')
+      res.sendFile(filePath)
+      return
+    }
+  } catch {
+    // ignore DB errors for favicon probe
+  }
+  res.status(204).end()
 })
 
 // ============================================================================

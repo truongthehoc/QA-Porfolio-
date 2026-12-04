@@ -127,6 +127,18 @@ export const apiClient = {
     })
   },
 
+  uploadFavicon(
+    file: Blob,
+    filename: string
+  ): Promise<{ ok: boolean; src: string }> {
+    const form = new FormData()
+    form.append('favicon', file, filename)
+    return apiFetch('/api/admin/upload-favicon', {
+      method: 'POST',
+      body: form,
+    })
+  },
+
   addPhoto(photo: PhotoItem): Promise<{ ok: boolean; state: PortfolioState }> {
     return apiFetch('/api/admin/photos', {
       method: 'POST',

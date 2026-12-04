@@ -74,6 +74,49 @@ interface PortfolioContextValue {
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null)
 
+function inferFaviconMime(url: string): string | null {
+  const clean = url.split('?')[0].split('#')[0].toLowerCase()
+  if (clean.endsWith('.svg')) return 'image/svg+xml'
+  if (clean.endsWith('.ico')) return 'image/x-icon'
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  return null
+}
+
+function syncDocumentFavicon(faviconSrc: string) {
+  if (typeof document === 'undefined') return
+  const trimmed = faviconSrc.trim()
+  const head = document.head
+
+  const existingDynamic = head.querySelectorAll('link[data-cms-favicon="true"]')
+  if (!trimmed) {
+    existingDynamic.forEach((node) => node.remove())
+    return
+  }
+
+  const mime = inferFaviconMime(trimmed)
+  const rels = ['icon', 'shortcut icon', 'apple-touch-icon'] as const
+
+  rels.forEach((rel) => {
+    let link = head.querySelector(
+      `link[data-cms-favicon="true"][rel="${rel}"]`
+    ) as HTMLLinkElement | null
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = rel
+      link.setAttribute('data-cms-favicon', 'true')
+      head.appendChild(link)
+    }
+    if (mime && rel !== 'apple-touch-icon') {
+      link.type = mime
+    } else {
+      link.removeAttribute('type')
+    }
+    link.href = trimmed
+  })
+}
+
 function broadcastStateUpdated() {
   if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return
   try {
@@ -144,6 +187,11 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     void reloadFromServer()
     void refreshHealth()
   }, [reloadFromServer, refreshHealth])
+
+  // Real-time favicon synchronization on <head> for both Public & Admin pages
+  useEffect(() => {
+    syncDocumentFavicon(state.brand.faviconSrc || '')
+  }, [state.brand.faviconSrc])
 
   // Real-time cross-tab synchronization (Admin tab <-> Public Portfolio tab)
   useEffect(() => {
@@ -300,6 +348,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         ...brand,
         name: brand.name.trim() || state.brand.name,
         monogram: brand.monogram.trim().toUpperCase(),
+        faviconSrc: (brand.faviconSrc ?? '').trim(),
         copyrightYear: brand.copyrightYear.trim() || state.brand.copyrightYear,
       }
       return runMutation(() => apiClient.updateBrand(sanitizedBrand, section))
