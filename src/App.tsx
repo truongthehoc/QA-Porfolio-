@@ -61,7 +61,8 @@ function PublicPortfolio() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = state.brand.pageTitle[lang] || state.brand.name
+    document.title =
+      state.brand.pageTitle[lang] || state.brand.name || 'Photography Portfolio'
     window.localStorage.setItem(STORAGE_LANG_KEY, lang)
   }, [lang, state.brand.name, state.brand.pageTitle])
 
@@ -141,7 +142,10 @@ function PublicPortfolio() {
 }
 
 function AppRouter() {
+  const { isLoading, hasLoadedFromServer, storageError, reloadFromServer } =
+    usePortfolio()
   const [adminView, setAdminView] = useState<boolean>(() => isAdminRoute())
+  const [retrying, setRetrying] = useState(false)
 
   useEffect(() => {
     const syncRoute = () => setAdminView(isAdminRoute())
@@ -170,6 +174,47 @@ function AppRouter() {
       >
         <AdminApp onBackToSite={() => navigateTo('/')} />
       </Suspense>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#181A1D] text-white">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[#C48F56]" />
+        <p className="mt-4 text-[11px] font-medium tracking-[0.22em] text-white/60 uppercase">
+          Đang tải dữ liệu...
+        </p>
+      </div>
+    )
+  }
+
+  if (!hasLoadedFromServer) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#181A1D] px-6 text-center text-white">
+        <div className="h-[2px] w-10 bg-[#C48F56]" />
+        <h1 className="mt-5 text-[22px] font-bold tracking-[-0.01em]">
+          Không thể tải dữ liệu Portfolio
+        </h1>
+        <p className="mt-2.5 max-w-md text-[13.5px] leading-relaxed font-light text-white/70">
+          {storageError ||
+            'Máy chủ API hoặc cơ sở dữ liệu MySQL chưa sẵn sàng. Vui lòng kiểm tra kết nối và thử lại.'}
+        </p>
+        <button
+          type="button"
+          disabled={retrying}
+          onClick={async () => {
+            setRetrying(true)
+            try {
+              await reloadFromServer()
+            } finally {
+              setRetrying(false)
+            }
+          }}
+          className="mt-6 bg-[#C48F56] px-6 py-2.5 text-[11.5px] font-semibold tracking-[0.16em] text-white uppercase transition-colors hover:bg-[#966D29] disabled:opacity-50 cursor-pointer"
+        >
+          {retrying ? 'Đang kết nối lại...' : 'Thử tải lại'}
+        </button>
+      </div>
     )
   }
 

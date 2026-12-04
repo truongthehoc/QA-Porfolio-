@@ -38,6 +38,55 @@ function buildInitialDailyAnalytics(): DailyVisitPoint[] {
   })
 }
 
+export function createEmptyState(): PortfolioState {
+  return {
+    version: 2,
+    updatedAt: '',
+    brand: {
+      name: '',
+      monogram: '',
+      pageTitle: { vi: '', en: '' },
+      tagline: { vi: '', en: '' },
+      location: { vi: '', en: '' },
+      email: '',
+      phone: '',
+      instagram: '',
+      instagramHandle: '',
+      facebook: '',
+      copyrightYear: String(new Date().getFullYear()),
+    },
+    about: {
+      eyebrow: { vi: '', en: '' },
+      headingLead: { vi: '', en: '' },
+      headingAccent: { vi: '', en: '' },
+      portraitSrc: '',
+      paragraphs: { vi: [], en: [] },
+      stats: [],
+    },
+    categories: [],
+    photos: [],
+    users: [],
+    settings: {
+      defaultLanguage: 'vi',
+      bannerIntervalMs: 5600,
+      enableAutonomousMotion: true,
+      trackAnalytics: true,
+      imageQualityPreset: 'balanced',
+      apiEndpoint: '',
+      storageDriver: 'mysql',
+      lastBackupAt: null,
+    },
+    analytics: {
+      totalVisits: 0,
+      totalPhotoViews: 0,
+      langBreakdown: { vi: 0, en: 0 },
+      photoViewsById: {},
+      daily: [],
+    },
+    activityLogs: [],
+  }
+}
+
 export function createDefaultState(): PortfolioState {
   const daily = buildInitialDailyAnalytics()
   const nowIso = new Date().toISOString()

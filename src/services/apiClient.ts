@@ -53,7 +53,7 @@ async function apiFetch<T>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const res = await fetch(path, { ...options, headers })
+  const res = await fetch(path, { cache: 'no-store', ...options, headers })
   const data = (await res.json().catch(() => ({}))) as T & {
     ok?: boolean
     message?: string

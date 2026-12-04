@@ -96,7 +96,7 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
     }))
   }
 
-  const handleSaveSystemConfig = (e?: React.FormEvent) => {
+  const handleSaveSystemConfig = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const cleanName = brandDraft.name.trim()
     if (!cleanName) {
@@ -120,9 +120,13 @@ export function SystemBackupSection({ onNotify }: SystemBackupSectionProps) {
       },
     }
 
-    updateBrand(nextBrand, 'system')
+    const ok = await updateBrand(nextBrand, 'system')
     setBrandError(null)
-    onNotify(`Đã lưu cấu hình thương hiệu "${cleanName}" vào MySQL và đồng bộ lên Header`)
+    if (ok) {
+      onNotify(`Đã lưu cấu hình thương hiệu "${cleanName}" vào MySQL và đồng bộ lên Header`)
+    } else {
+      onNotify('Không thể lưu cấu hình vào MySQL — vui lòng kiểm tra kết nối máy chủ')
+    }
   }
 
   const handleCheckConnection = async () => {

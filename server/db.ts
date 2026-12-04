@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import mysql, { type Pool, type RowDataPacket } from 'mysql2/promise'
-import { createDefaultState } from '../src/services/portfolioStore'
+import { createDefaultState, createEmptyState } from '../src/services/portfolioStore'
 import type {
   AboutConfig,
   ActivityLog,
@@ -542,7 +542,7 @@ export async function loadFullPortfolioState(
   conn: Pool,
   includeUsers = false
 ): Promise<PortfolioState> {
-  const fallback = createDefaultState()
+  const empty = createEmptyState()
 
   const [[brandRow]] = await conn.query<RowDataPacket[]>(
     'SELECT * FROM brand_config WHERE id = 1'
@@ -609,7 +609,7 @@ export async function loadFullPortfolioState(
         facebook: String(brandRow.facebook),
         copyrightYear: String(brandRow.copyright_year),
       }
-    : fallback.brand
+    : empty.brand
 
   const about: AboutConfig = aboutRow
     ? {
@@ -632,7 +632,7 @@ export async function loadFullPortfolioState(
         },
         stats: JSON.parse(String(aboutRow.stats_json || '[]')),
       }
-    : fallback.about
+    : empty.about
 
   const settings: SystemSettings = settingsRow
     ? {
@@ -647,7 +647,7 @@ export async function loadFullPortfolioState(
           ? fromMysqlDateTime(settingsRow.last_backup_at)
           : null,
       }
-    : { ...fallback.settings, storageDriver: 'mysql' }
+    : empty.settings
 
   const categories: CategoryItem[] = catRows.map((c) => ({
     id: String(c.id),
@@ -699,18 +699,16 @@ export async function loadFullPortfolioState(
     updatedAt: new Date().toISOString(),
     brand,
     about,
-    categories: categories.length > 0 ? categories : fallback.categories,
+    categories,
     photos,
     users,
     settings,
     analytics: {
-      totalVisits: Number(metaRow?.total_visits ?? fallback.analytics.totalVisits),
-      totalPhotoViews: Number(
-        metaRow?.total_photo_views ?? fallback.analytics.totalPhotoViews
-      ),
+      totalVisits: Number(metaRow?.total_visits ?? 0),
+      totalPhotoViews: Number(metaRow?.total_photo_views ?? 0),
       langBreakdown: {
-        vi: Number(metaRow?.lang_vi ?? fallback.analytics.langBreakdown.vi),
-        en: Number(metaRow?.lang_en ?? fallback.analytics.langBreakdown.en),
+        vi: Number(metaRow?.lang_vi ?? 0),
+        en: Number(metaRow?.lang_en ?? 0),
       },
       photoViewsById,
       daily: dailyRows.map((d) => ({

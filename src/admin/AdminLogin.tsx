@@ -50,7 +50,7 @@ export function AdminLogin({ onBackToSite }: AdminLoginProps) {
         <div className="relative z-10 p-12">
           <div className="inline-flex items-center gap-2.5 text-white">
             <span className="text-[20px] font-bold tracking-[0.2em] uppercase">
-              {state.brand.name}
+              {state.brand.name || 'Studio'}
             </span>
             <span className="h-1.5 w-1.5 rounded-full bg-[#C48F56]" />
             <span className="ml-2 border-l border-white/25 pl-3 text-[11px] font-medium tracking-[0.2em] text-[#C48F56] uppercase">
@@ -167,7 +167,7 @@ export function AdminLogin({ onBackToSite }: AdminLoginProps) {
         </div>
 
         <p className="text-[11.5px] font-light text-[#999993]">
-          © {state.brand.copyrightYear} {state.brand.name} Studio CMS
+          © {state.brand.copyrightYear} {state.brand.name || 'Portfolio'} Studio CMS
         </p>
       </div>
     </div>

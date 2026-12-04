@@ -8,7 +8,7 @@ import {
 } from 'react'
 import type { Language, PhotoItem } from '../data/portfolio'
 import {
-  createDefaultState,
+  createEmptyState,
   SYNC_CHANNEL_NAME,
 } from '../services/portfolioStore'
 import {
@@ -32,11 +32,12 @@ interface PortfolioContextValue {
   state: PortfolioState
   currentUser: AdminUser | null
   isLoading: boolean
+  hasLoadedFromServer: boolean
   serverHealth: ServerHealthStatus | null
   storageError: string | null
   clearStorageError: () => void
   refreshHealth: () => Promise<ServerHealthStatus | null>
-  reloadFromServer: () => Promise<void>
+  reloadFromServer: () => Promise<boolean>
   login: (
     email: string,
     password: string
@@ -52,8 +53,11 @@ interface PortfolioContextValue {
   addCategory: (category: CategoryItem) => void
   updateCategory: (id: string, patch: Partial<CategoryItem>) => void
   deleteCategory: (id: string) => void
-  updateBrand: (brand: BrandConfig, section?: ActivityLog['section']) => void
-  updateAbout: (about: AboutConfig) => void
+  updateBrand: (
+    brand: BrandConfig,
+    section?: ActivityLog['section']
+  ) => Promise<boolean>
+  updateAbout: (about: AboutConfig) => Promise<boolean>
   addUser: (user: Omit<AdminUser, 'id' | 'createdAt' | 'lastLogin'>) => void
   updateUser: (id: string, patch: Partial<AdminUser>) => void
   deleteUser: (id: string) => void
@@ -82,9 +86,10 @@ function broadcastStateUpdated() {
 }
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PortfolioState>(() => createDefaultState())
+  const [state, setState] = useState<PortfolioState>(() => createEmptyState())
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [hasLoadedFromServer, setHasLoadedFromServer] = useState(false)
   const [serverHealth, setServerHealth] = useState<ServerHealthStatus | null>(
     null
   )
@@ -98,8 +103,6 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         setStorageError(
           `Chưa kết nối được MySQL (${health.dbHost}:${health.dbPort}/${health.dbName}): ${health.error}`
         )
-      } else {
-        setStorageError(null)
       }
       return health
     } catch (err) {
@@ -113,21 +116,24 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const reloadFromServer = useCallback(async () => {
+  const reloadFromServer = useCallback(async (): Promise<boolean> => {
     try {
       const res = await apiClient.getPortfolio()
       setState(res.state)
       setCurrentUser(res.currentUser)
+      setHasLoadedFromServer(true)
       if (!res.currentUser && getAuthToken()) {
         setAuthToken(null)
       }
       setStorageError(null)
+      return true
     } catch (err) {
       setStorageError(
         err instanceof Error
           ? err.message
           : 'Không thể tải dữ liệu từ MySQL. Vui lòng kiểm tra máy chủ MySQL và file .env.'
       )
+      return false
     } finally {
       setIsLoading(false)
     }
@@ -168,12 +174,16 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   )
 
   const runMutation = useCallback(
-    async (task: () => Promise<{ ok: boolean; state: PortfolioState }>) => {
+    async (
+      task: () => Promise<{ ok: boolean; state: PortfolioState }>
+    ): Promise<boolean> => {
       try {
         const res = await task()
         if (res.state) {
           applyServerState(res.state)
+          setHasLoadedFromServer(true)
         }
+        return true
       } catch (err) {
         const msg =
           err instanceof Error
@@ -184,6 +194,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
           setAuthToken(null)
           setCurrentUser(null)
         }
+        return false
       }
     },
     [applyServerState]
@@ -196,6 +207,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         setAuthToken(res.token)
         setCurrentUser(res.user)
         setState(res.state)
+        setHasLoadedFromServer(true)
         setStorageError(null)
         void refreshHealth()
         return { ok: true }
@@ -290,14 +302,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         monogram: brand.monogram.trim().toUpperCase(),
         copyrightYear: brand.copyrightYear.trim() || state.brand.copyrightYear,
       }
-      void runMutation(() => apiClient.updateBrand(sanitizedBrand, section))
+      return runMutation(() => apiClient.updateBrand(sanitizedBrand, section))
     },
     [runMutation, state.brand.name, state.brand.copyrightYear]
   )
 
   const updateAbout = useCallback(
     (about: AboutConfig) => {
-      void runMutation(() => apiClient.updateAbout(about))
+      return runMutation(() => apiClient.updateAbout(about))
     },
     [runMutation]
   )
@@ -386,6 +398,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         state,
         currentUser,
         isLoading,
+        hasLoadedFromServer,
         serverHealth,
         storageError,
         clearStorageError: () => setStorageError(null),

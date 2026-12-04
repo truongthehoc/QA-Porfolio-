@@ -441,7 +441,17 @@ export function AutonomousGallery({
       </div>
 
       {/* Main Works Area */}
-      {viewMode === 'flow' ? (
+      {filteredPhotos.length === 0 ? (
+        <div className="mx-auto max-w-[1320px] px-6 pb-20 text-center sm:px-10 sm:pb-24 lg:px-14">
+          <div className="border border-dashed border-[#E2E2DC] bg-[#FAFAFA] px-6 py-16">
+            <p className="text-[14px] font-light text-[#666666]">
+              {lang === 'vi'
+                ? 'Chưa có tác phẩm nào được đăng tải trong mục này.'
+                : 'No works have been published in this category yet.'}
+            </p>
+          </div>
+        </div>
+      ) : viewMode === 'flow' ? (
         <div className="space-y-5 pb-20 sm:space-y-7 sm:pb-24">
           <KineticTrack
             key={`track-1-${activeCategory}`}
@@ -513,30 +523,35 @@ export function AutonomousGallery({
       )}
 
       {/* Gapless Autonomous Bottom Strip with Centered Gold CTA */}
-      <div className="relative w-full overflow-hidden border-t border-[#EFEFEF]">
-        <KineticTrack
-          key="bottom-strip"
-          items={photos}
-          categories={state.categories}
-          lang={lang}
-          direction="left"
-          baseSpeedPxPerSec={22}
-          isMotionPlaying={isMotionPlaying}
-          onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
-          compactStrip
-        />
+      {photos.length > 0 && (
+        <div className="relative w-full overflow-hidden border-t border-[#EFEFEF]">
+          <KineticTrack
+            key="bottom-strip"
+            items={photos}
+            categories={state.categories}
+            lang={lang}
+            direction="left"
+            baseSpeedPxPerSec={22}
+            isMotionPlaying={isMotionPlaying}
+            onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
+            compactStrip
+          />
 
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <button
-            type="button"
-            onClick={() => onSelectPhoto(filteredPhotos[0] ?? photos[0], true)}
-            className="pointer-events-auto inline-flex items-center gap-2.5 bg-[#C48F56] px-7 py-3.5 text-[11.5px] font-semibold tracking-[0.18em] text-white uppercase shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all duration-300 hover:bg-[#111111] cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            {UI_COPY.works.fullscreenCta[lang]}
-          </button>
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                const target = filteredPhotos[0] ?? photos[0]
+                if (target) onSelectPhoto(target, true)
+              }}
+              className="pointer-events-auto inline-flex items-center gap-2.5 bg-[#C48F56] px-7 py-3.5 text-[11.5px] font-semibold tracking-[0.18em] text-white uppercase shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition-all duration-300 hover:bg-[#111111] cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              {UI_COPY.works.fullscreenCta[lang]}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }

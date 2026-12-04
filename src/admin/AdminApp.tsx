@@ -117,6 +117,7 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
   const {
     state,
     currentUser,
+    isLoading,
     serverHealth,
     logout,
     storageError,
@@ -127,7 +128,9 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = `${state.brand.name} — Studio Admin CMS`
+    document.title = state.brand.name
+      ? `${state.brand.name} — Studio Admin CMS`
+      : 'Studio Admin CMS'
   }, [state.brand.name])
 
   const notify = useCallback((message: string) => {
@@ -139,6 +142,17 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
     const timer = window.setTimeout(() => setToast(null), 3200)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#212428] text-white">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[#DFB76C]" />
+        <p className="mt-4 text-[11.5px] font-medium tracking-[0.2em] text-[#DFB76C] uppercase">
+          Đang tải Studio CMS...
+        </p>
+      </div>
+    )
+  }
 
   if (!currentUser) {
     return <AdminLogin onBackToSite={onBackToSite} />

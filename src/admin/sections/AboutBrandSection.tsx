@@ -41,7 +41,7 @@ export function AboutBrandSection({ onNotify }: AboutBrandSectionProps) {
     }
   }
 
-  const handleSaveAll = (e: React.FormEvent) => {
+  const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault()
     const cleanName = brandDraft.name.trim() || state.brand.name
     const nextBrand = {
@@ -56,9 +56,13 @@ export function AboutBrandSection({ onNotify }: AboutBrandSectionProps) {
           : brandDraft.pageTitle.en,
       },
     }
-    updateBrand(nextBrand, 'about')
-    updateAbout(aboutDraft)
-    onNotify('Đã lưu thông tin About & Thương hiệu và đồng bộ ra Portfolio')
+    const brandOk = await updateBrand(nextBrand, 'about')
+    const aboutOk = await updateAbout(aboutDraft)
+    if (brandOk && aboutOk) {
+      onNotify('Đã lưu thông tin About & Thương hiệu và đồng bộ ra Portfolio')
+    } else {
+      onNotify('Có lỗi khi lưu vào MySQL — vui lòng kiểm tra kết nối máy chủ')
+    }
   }
 
   return (
