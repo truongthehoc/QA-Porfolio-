@@ -102,7 +102,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Không thể kết nối tới API backend (http://127.0.0.1:4000).'
+          : 'Không thể kết nối tới API backend (http://127.0.0.1:3001).'
       setServerHealth(null)
       setStorageError(msg)
       return null

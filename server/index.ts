@@ -38,7 +38,7 @@ import type {
 import type { PhotoItem } from '../src/data/portfolio'
 
 const app = express()
-const PORT = Number(process.env.PORT || 4000)
+const PORT = Number(process.env.PORT || 3001)
 
 app.use(cors())
 app.use(express.json({ limit: '50mb' }))
