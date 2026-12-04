@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import {
@@ -7,7 +7,13 @@ import {
   type PhotoItem,
 } from '../data/portfolio'
 import { usePortfolio } from '../context/PortfolioContext'
-import { useResolvedMediaUrl } from './SmartImage'
+import {
+  isImageLoaded,
+  markImageLoaded,
+  preloadImage,
+  preloadImages,
+  useResolvedMediaUrl,
+} from './SmartImage'
 
 interface HeroExhibitionProps {
   photos: PhotoItem[]
@@ -46,14 +52,45 @@ export function HeroExhibition({
   const current = photos[safeIndex] ?? photos[0]
   const nextSlide = photos[(safeIndex + 1) % Math.max(total, 1)]
   const resolvedCurrentSrc = useResolvedMediaUrl(current?.src)
+  const resolvedCurrentThumb = useResolvedMediaUrl(current?.thumbSrc)
   const resolvedNextSrc = useResolvedMediaUrl(nextSlide?.src)
+  const heroImgRef = useRef<HTMLImageElement>(null)
+  const [currentLoaded, setCurrentLoaded] = useState<boolean>(() =>
+    isImageLoaded(resolvedCurrentSrc)
+  )
 
-  // Warm browser image cache for the upcoming slide so crossfades are zero-flash
+  useLayoutEffect(() => {
+    if (!resolvedCurrentSrc) {
+      setCurrentLoaded(false)
+      return
+    }
+    if (isImageLoaded(resolvedCurrentSrc)) {
+      setCurrentLoaded(true)
+      return
+    }
+    const el = heroImgRef.current
+    if (el && el.complete && el.naturalWidth > 0) {
+      markImageLoaded(resolvedCurrentSrc)
+      setCurrentLoaded(true)
+      return
+    }
+    setCurrentLoaded(false)
+  }, [resolvedCurrentSrc])
+
+  // Warm browser image cache for the upcoming slide immediately
   useEffect(() => {
     if (!resolvedNextSrc) return
-    const pre = new Image()
-    pre.src = resolvedNextSrc
+    void preloadImage(resolvedNextSrc)
   }, [resolvedNextSrc])
+
+  // Quietly warm remaining hero slides so crossfades are zero-flash
+  useEffect(() => {
+    if (photos.length <= 1) return
+    const timer = window.setTimeout(() => {
+      preloadImages(photos.map((p) => p.src))
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [photos])
 
   const goNext = useCallback(() => {
     setActiveIndex((prev) => (prev + 1) % total)
@@ -94,11 +131,16 @@ export function HeroExhibition({
     categories.find((c) => c.id === current.category)?.shortLabel[lang] ?? ''
   const kenBurns = KEN_BURNS_VARIANTS[safeIndex % KEN_BURNS_VARIANTS.length]
   const isAnimating = isMotionPlaying && !isPausedByHover
+  const heroBackdrop =
+    resolvedCurrentThumb && resolvedCurrentThumb !== resolvedCurrentSrc
+      ? resolvedCurrentThumb
+      : current.blurDataUrl || ''
+  const hasBackdrop = Boolean(heroBackdrop)
 
   return (
     <section
       id="trang-chu"
-      className="relative h-screen min-h-[640px] max-h-[1040px] w-full overflow-hidden bg-[#111111]"
+      className="relative h-screen min-h-[640px] max-h-[1040px] w-full overflow-hidden bg-[#181A1D]"
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => setIsPausedByHover(false)}
     >
@@ -110,20 +152,43 @@ export function HeroExhibition({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0"
+          className="absolute inset-0 bg-[#181A1D]"
         >
+          {hasBackdrop && (
+            <img
+              src={heroBackdrop}
+              alt=""
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center select-none transition-opacity duration-500 delay-200 ${
+                currentLoaded ? 'opacity-0' : 'opacity-100'
+              } ${
+                resolvedCurrentThumb && resolvedCurrentThumb !== resolvedCurrentSrc
+                  ? ''
+                  : 'scale-105 blur-xl'
+              }`}
+            />
+          )}
           <motion.img
+            ref={heroImgRef}
             src={resolvedCurrentSrc || current.blurDataUrl || ''}
             alt={current.title[lang]}
-            decoding="async"
+            loading="eager"
+            decoding={safeIndex === 0 ? 'sync' : 'async'}
             fetchPriority="high"
+            onLoad={() => {
+              markImageLoaded(resolvedCurrentSrc)
+              setCurrentLoaded(true)
+            }}
+            onError={() => setCurrentLoaded(true)}
             initial={isMotionPlaying ? kenBurns.initial : { scale: 1.02, x: 0, y: 0 }}
             animate={isMotionPlaying ? kenBurns.animate : { scale: 1.02, x: 0, y: 0 }}
             transition={{
               duration: slideDurationMs / 1000 + 1.4,
               ease: 'linear',
             }}
-            className="h-full w-full object-cover object-center select-none"
+            className={`relative z-[1] h-full w-full object-cover object-center select-none transition-opacity duration-300 ${
+              !currentLoaded && hasBackdrop ? 'opacity-0' : 'opacity-100'
+            }`}
           />
         </motion.div>
       </AnimatePresence>

@@ -8,6 +8,83 @@
       name="description"
       content="Portfolio nhiếp ảnh cá nhân — lưu giữ ánh sáng tự nhiên và những khoảnh khắc chân thực."
     />
+    <!-- CMS_HEAD_INJECT -->
+    <script>
+      ;(function () {
+        try {
+          var META_KEY = 'qa-portfolio-head-meta-v1'
+          var LANG_KEY = 'qa-portfolio-lang'
+          var isAdmin =
+            window.location.pathname.indexOf('/admin') === 0 ||
+            window.location.hash.indexOf('#/admin') === 0
+          var boot = window.__INITIAL_PORTFOLIO__
+          var meta = null
+
+          if (boot && boot.brand) {
+            meta = {
+              name: boot.brand.name || '',
+              pageTitle: boot.brand.pageTitle || { vi: '', en: '' },
+              faviconSrc: boot.brand.faviconSrc || '',
+              defaultLanguage:
+                boot.settings && boot.settings.defaultLanguage === 'en'
+                  ? 'en'
+                  : 'vi',
+            }
+            window.localStorage.setItem(META_KEY, JSON.stringify(meta))
+          } else {
+            var raw = window.localStorage.getItem(META_KEY)
+            if (raw) meta = JSON.parse(raw)
+          }
+
+          if (!meta) return
+
+          var savedLang = window.localStorage.getItem(LANG_KEY)
+          var lang =
+            savedLang === 'vi' || savedLang === 'en'
+              ? savedLang
+              : meta.defaultLanguage === 'en'
+                ? 'en'
+                : 'vi'
+
+          document.documentElement.lang = lang
+
+          var nextTitle = isAdmin
+            ? meta.name
+              ? meta.name + ' — Studio Admin CMS'
+              : 'Studio Admin CMS'
+            : (meta.pageTitle && meta.pageTitle[lang]) ||
+              meta.name ||
+              document.title
+          if (nextTitle && document.title !== nextTitle) {
+            document.title = nextTitle
+          }
+
+          var fav = (meta.faviconSrc || '').trim()
+          if (fav && !document.head.querySelector('link[data-cms-favicon="true"]')) {
+            var clean = fav.split('?')[0].split('#')[0].toLowerCase()
+            var mime = clean.endsWith('.svg')
+              ? 'image/svg+xml'
+              : clean.endsWith('.ico')
+                ? 'image/x-icon'
+                : clean.endsWith('.png')
+                  ? 'image/png'
+                  : clean.endsWith('.webp')
+                    ? 'image/webp'
+                    : clean.endsWith('.jpg') || clean.endsWith('.jpeg')
+                      ? 'image/jpeg'
+                      : ''
+            ;['icon', 'shortcut icon', 'apple-touch-icon'].forEach(function (rel) {
+              var link = document.createElement('link')
+              link.rel = rel
+              link.setAttribute('data-cms-favicon', 'true')
+              if (mime && rel !== 'apple-touch-icon') link.type = mime
+              link.href = fav
+              document.head.appendChild(link)
+            })
+          }
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

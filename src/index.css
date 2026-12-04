@@ -57,11 +57,34 @@
   transform: rotate(180deg);
 }
 
+/* Subtle editorial stone shimmer while uncached images without LQIP load */
+@keyframes smartImgShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.smart-img-loading {
+  background-color: #e9e7e2;
+  background-image: linear-gradient(
+    100deg,
+    #e9e7e2 25%,
+    #f3f2ee 50%,
+    #e9e7e2 75%
+  );
+  background-size: 220% 100%;
+  animation: smartImgShimmer 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-slow-breathe {
+  .animate-slow-breathe,
+  .smart-img-loading {
     animation: none;
   }
 }

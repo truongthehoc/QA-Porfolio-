@@ -80,6 +80,7 @@ export function AboutSection({ lang, isMotionPlaying }: AboutSectionProps) {
                 {about.portraitSrc ? (
                   <SmartImage
                     src={about.portraitSrc}
+                    loading="eager"
                     alt={brand.name}
                     className={`h-full w-full object-cover ${
                       isMotionPlaying ? 'animate-slow-breathe' : ''

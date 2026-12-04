@@ -7,7 +7,11 @@ import {
   type PhotoItem,
 } from '../data/portfolio'
 import { usePortfolio } from '../context/PortfolioContext'
-import { SmartImage, useResolvedMediaUrl } from './SmartImage'
+import {
+  preloadImage,
+  SmartImage,
+  useResolvedMediaUrl,
+} from './SmartImage'
 
 interface LightboxModalProps {
   photos: PhotoItem[]
@@ -43,17 +47,21 @@ export function LightboxModal({
     ? photos.findIndex((p) => p.id === activePhoto.id)
     : -1
 
-  // Preload next full-res image for instantaneous Lightbox transitions
+  // Preload next & previous full-res images for instantaneous Lightbox transitions
   const nextPhoto =
     currentIndex >= 0 && photos.length > 1
       ? photos[(currentIndex + 1) % photos.length]
       : undefined
+  const prevPhoto =
+    currentIndex >= 0 && photos.length > 1
+      ? photos[(currentIndex - 1 + photos.length) % photos.length]
+      : undefined
   const resolvedNextLightboxSrc = useResolvedMediaUrl(nextPhoto?.src)
+  const resolvedPrevLightboxSrc = useResolvedMediaUrl(prevPhoto?.src)
   useEffect(() => {
-    if (!resolvedNextLightboxSrc) return
-    const img = new Image()
-    img.src = resolvedNextLightboxSrc
-  }, [resolvedNextLightboxSrc])
+    if (resolvedNextLightboxSrc) void preloadImage(resolvedNextLightboxSrc)
+    if (resolvedPrevLightboxSrc) void preloadImage(resolvedPrevLightboxSrc)
+  }, [resolvedNextLightboxSrc, resolvedPrevLightboxSrc])
 
   const goNext = useCallback(() => {
     if (photos.length === 0 || currentIndex < 0) return
@@ -184,6 +192,7 @@ export function LightboxModal({
                 >
                   <SmartImage
                     src={activePhoto.src}
+                    placeholderSrc={activePhoto.thumbSrc}
                     blurDataUrl={activePhoto.blurDataUrl}
                     priority
                     alt={activePhoto.title[lang]}

@@ -26,6 +26,7 @@ import {
   resolveUploadedFilePath,
   writeUploadFromDataUrl,
 } from './mediaDir'
+import { injectPortfolioHtml, parseLangCookie } from './htmlInjector'
 import { createDefaultState, getTodayDateStr } from '../src/services/portfolioStore'
 import type {
   AboutConfig,
@@ -47,6 +48,33 @@ app.use('/api', (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
   res.setHeader('Pragma', 'no-cache')
   res.setHeader('Expires', '0')
+  next()
+})
+
+// Fast in-memory cache for public portfolio state (used by HTML SSR meta/bootstrap & public API)
+const PUBLIC_CACHE_TTL_MS = 30_000
+let publicStateCache: { state: PortfolioState; expiresAt: number } | null = null
+
+function invalidatePublicCache() {
+  publicStateCache = null
+}
+
+async function getCachedPublicState(): Promise<PortfolioState> {
+  const now = Date.now()
+  if (publicStateCache && publicStateCache.expiresAt > now) {
+    return publicStateCache.state
+  }
+  const conn = await ensureDb()
+  const state = await loadFullPortfolioState(conn, false)
+  publicStateCache = { state, expiresAt: now + PUBLIC_CACHE_TTL_MS }
+  return state
+}
+
+// Automatically invalidate public cache after any admin mutation
+app.use('/api/admin', (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.on('finish', invalidatePublicCache)
+  }
   next()
 })
 
@@ -195,11 +223,16 @@ app.get('/api/health', async (_req, res) => {
 // ============================================================================
 app.get('/api/portfolio', async (req, res) => {
   try {
-    const conn = await ensureDb()
     const token = extractBearerToken(req)
-    const authedUser = await resolveSessionUser(token)
-    const state = await loadFullPortfolioState(conn, Boolean(authedUser))
-    res.json({ ok: true, state, currentUser: authedUser })
+    const authedUser = token ? await resolveSessionUser(token) : null
+    if (authedUser) {
+      const conn = await ensureDb()
+      const state = await loadFullPortfolioState(conn, true)
+      res.json({ ok: true, state, currentUser: authedUser })
+      return
+    }
+    const state = await getCachedPublicState()
+    res.json({ ok: true, state, currentUser: null })
   } catch (err) {
     sendDbError(res, err)
   }
@@ -1266,11 +1299,8 @@ app.post('/api/admin/reset', requireAdmin, async (req: AuthedRequest, res) => {
 // Dynamic /favicon.ico endpoint serving the currently configured uploaded favicon
 app.get('/favicon.ico', async (_req, res) => {
   try {
-    const conn = await ensureDb()
-    const [[row]] = await conn.query<RowDataPacket[]>(
-      'SELECT favicon_src FROM brand_config WHERE id = 1'
-    )
-    const faviconSrc = row?.favicon_src ? String(row.favicon_src).trim() : ''
+    const state = await getCachedPublicState()
+    const faviconSrc = (state.brand.faviconSrc || '').trim()
     const filePath = resolveUploadedFilePath(faviconSrc)
     if (filePath && fs.existsSync(filePath)) {
       res.setHeader('Cache-Control', 'no-cache')
@@ -1287,10 +1317,38 @@ app.get('/favicon.ico', async (_req, res) => {
 // Production Static Frontend Serving (when dist/ is built)
 // ============================================================================
 const distDir = path.resolve(process.cwd(), 'dist')
-if (fs.existsSync(path.join(distDir, 'index.html'))) {
-  app.use(express.static(distDir))
-  app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => {
-    res.sendFile(path.join(distDir, 'index.html'))
+const distIndexPath = path.join(distDir, 'index.html')
+if (fs.existsSync(distIndexPath)) {
+  const rawDistIndexHtml = fs.readFileSync(distIndexPath, 'utf8')
+  app.use(
+    express.static(distDir, {
+      index: false,
+      setHeaders(res, filePath) {
+        const rel = path.relative(distDir, filePath).replace(/\\/g, '/')
+        if (rel.startsWith('assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        } else if (rel.startsWith('photos/')) {
+          res.setHeader('Cache-Control', 'public, max-age=604800')
+        }
+      },
+    })
+  )
+  app.get(/^\/(?!api\/|uploads\/).*/, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+    res.type('html')
+    try {
+      const state = await getCachedPublicState()
+      const langCookie = parseLangCookie(req.headers.cookie)
+      const html = injectPortfolioHtml(
+        rawDistIndexHtml,
+        state,
+        req.path,
+        langCookie
+      )
+      res.send(html)
+    } catch {
+      res.send(rawDistIndexHtml)
+    }
   })
 }
 

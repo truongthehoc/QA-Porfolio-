@@ -118,7 +118,9 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
     state,
     currentUser,
     isLoading,
+    hasLoadedFromServer,
     serverHealth,
+    refreshHealth,
     logout,
     storageError,
     clearStorageError,
@@ -128,10 +130,17 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!hasLoadedFromServer && !state.brand.name) return
     document.title = state.brand.name
       ? `${state.brand.name} — Studio Admin CMS`
       : 'Studio Admin CMS'
-  }, [state.brand.name])
+  }, [hasLoadedFromServer, state.brand.name])
+
+  useEffect(() => {
+    if (!serverHealth) {
+      void refreshHealth()
+    }
+  }, [serverHealth, refreshHealth])
 
   const notify = useCallback((message: string) => {
     setToast(message)

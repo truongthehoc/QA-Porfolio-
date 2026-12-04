@@ -74,6 +74,53 @@ interface PortfolioContextValue {
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null)
 
+const HEAD_META_CACHE_KEY = 'qa-portfolio-head-meta-v1'
+
+declare global {
+  interface Window {
+    __INITIAL_PORTFOLIO__?: PortfolioState
+  }
+}
+
+function getInitialBootState(): PortfolioState | null {
+  if (typeof window === 'undefined') return null
+  const boot = window.__INITIAL_PORTFOLIO__
+  if (
+    boot &&
+    typeof boot === 'object' &&
+    boot.brand &&
+    Array.isArray(boot.photos)
+  ) {
+    return boot
+  }
+  return null
+}
+
+function isAdminPathNow(): boolean {
+  if (typeof window === 'undefined') return false
+  return (
+    window.location.pathname.startsWith('/admin') ||
+    window.location.hash.startsWith('#/admin')
+  )
+}
+
+function persistHeadMetaCache(state: PortfolioState) {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(
+      HEAD_META_CACHE_KEY,
+      JSON.stringify({
+        name: state.brand.name || '',
+        pageTitle: state.brand.pageTitle || { vi: '', en: '' },
+        faviconSrc: state.brand.faviconSrc || '',
+        defaultLanguage: state.settings.defaultLanguage === 'en' ? 'en' : 'vi',
+      })
+    )
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function inferFaviconMime(url: string): string | null {
   const clean = url.split('?')[0].split('#')[0].toLowerCase()
   if (clean.endsWith('.svg')) return 'image/svg+xml'
@@ -102,14 +149,22 @@ function syncDocumentFavicon(faviconSrc: string) {
     let link = head.querySelector(
       `link[data-cms-favicon="true"][rel="${rel}"]`
     ) as HTMLLinkElement | null
+    const expectedType = mime && rel !== 'apple-touch-icon' ? mime : ''
+    if (
+      link &&
+      link.getAttribute('href') === trimmed &&
+      (link.getAttribute('type') || '') === expectedType
+    ) {
+      return
+    }
     if (!link) {
       link = document.createElement('link')
       link.rel = rel
       link.setAttribute('data-cms-favicon', 'true')
       head.appendChild(link)
     }
-    if (mime && rel !== 'apple-touch-icon') {
-      link.type = mime
+    if (expectedType) {
+      link.type = expectedType
     } else {
       link.removeAttribute('type')
     }
@@ -129,10 +184,18 @@ function broadcastStateUpdated() {
 }
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PortfolioState>(() => createEmptyState())
+  const [state, setState] = useState<PortfolioState>(
+    () => getInitialBootState() ?? createEmptyState()
+  )
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [hasLoadedFromServer, setHasLoadedFromServer] = useState(false)
+  const [isLoading, setIsLoading] = useState<boolean>(() => {
+    const hasBoot = Boolean(getInitialBootState())
+    if (!hasBoot) return true
+    return isAdminPathNow() || Boolean(getAuthToken())
+  })
+  const [hasLoadedFromServer, setHasLoadedFromServer] = useState<boolean>(() =>
+    Boolean(getInitialBootState())
+  )
   const [serverHealth, setServerHealth] = useState<ServerHealthStatus | null>(
     null
   )
@@ -184,14 +247,29 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 
   // Initial load from MySQL API + health check
   useEffect(() => {
-    void reloadFromServer()
-    void refreshHealth()
+    const hasBoot = Boolean(getInitialBootState())
+    const needAdminSync = isAdminPathNow() || Boolean(getAuthToken())
+    if (!hasBoot || needAdminSync) {
+      void reloadFromServer()
+    }
+    if (isAdminPathNow()) {
+      void refreshHealth()
+    }
   }, [reloadFromServer, refreshHealth])
 
-  // Real-time favicon synchronization on <head> for both Public & Admin pages
+  // Real-time favicon & head metadata cache synchronization for both Public & Admin pages
   useEffect(() => {
+    if (!hasLoadedFromServer) return
     syncDocumentFavicon(state.brand.faviconSrc || '')
-  }, [state.brand.faviconSrc])
+    persistHeadMetaCache(state)
+  }, [
+    hasLoadedFromServer,
+    state.brand.faviconSrc,
+    state.brand.name,
+    state.brand.pageTitle,
+    state.settings.defaultLanguage,
+    state,
+  ])
 
   // Real-time cross-tab synchronization (Admin tab <-> Public Portfolio tab)
   useEffect(() => {

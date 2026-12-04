@@ -13,6 +13,7 @@ import { AboutSection } from './components/AboutSection'
 import { AutonomousGallery } from './components/AutonomousGallery'
 import { Footer } from './components/Footer'
 import { LightboxModal } from './components/LightboxModal'
+import { preloadImages } from './components/SmartImage'
 
 const AdminApp = lazy(() =>
   import('./admin/AdminApp').then((m) => ({ default: m.AdminApp }))
@@ -29,7 +30,8 @@ function isAdminRoute(): boolean {
 }
 
 function PublicPortfolio() {
-  const { state, recordVisit, recordPhotoView } = usePortfolio()
+  const { state, hasLoadedFromServer, recordVisit, recordPhotoView } =
+    usePortfolio()
 
   const [lang, setLang] = useState<Language>(() =>
     getInitialLanguage(state.settings.defaultLanguage)
@@ -61,10 +63,28 @@ function PublicPortfolio() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title =
-      state.brand.pageTitle[lang] || state.brand.name || 'Photography Portfolio'
+    const resolvedTitle = state.brand.pageTitle[lang] || state.brand.name
+    if (resolvedTitle) {
+      document.title = resolvedTitle
+    } else if (hasLoadedFromServer) {
+      document.title = 'Photography Portfolio'
+    }
     window.localStorage.setItem(STORAGE_LANG_KEY, lang)
-  }, [lang, state.brand.name, state.brand.pageTitle])
+    document.cookie = `${STORAGE_LANG_KEY}=${lang}; path=/; max-age=31536000; SameSite=Lax`
+  }, [lang, hasLoadedFromServer, state.brand.name, state.brand.pageTitle])
+
+  // Warm browser image cache in the background after initial LCP hero priority
+  useEffect(() => {
+    if (!hasLoadedFromServer) return
+    const timer = window.setTimeout(() => {
+      const urls: (string | undefined)[] = [
+        state.about.portraitSrc,
+        ...state.photos.map((p) => p.thumbSrc ?? p.src),
+      ]
+      preloadImages(urls)
+    }, 150)
+    return () => window.clearTimeout(timer)
+  }, [hasLoadedFromServer, state.about.portraitSrc, state.photos])
 
   const isMotionPlaying =
     state.settings.enableAutonomousMotion && !prefersReducedMotion

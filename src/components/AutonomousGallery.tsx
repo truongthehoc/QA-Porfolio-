@@ -224,6 +224,7 @@ function KineticTrack({
               <SmartImage
                 src={photo.thumbSrc ?? photo.src}
                 blurDataUrl={photo.blurDataUrl}
+                loading="eager"
                 alt={photo.title[lang]}
                 draggable={false}
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
@@ -249,6 +250,7 @@ function KineticTrack({
               <SmartImage
                 src={photo.thumbSrc ?? photo.src}
                 blurDataUrl={photo.blurDataUrl}
+                loading="eager"
                 alt={photo.title[lang]}
                 draggable={false}
                 className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
@@ -488,13 +490,25 @@ export function AutonomousGallery({
                 <article
                   key={photo.id}
                   onClick={() => onSelectPhoto(photo, false)}
-                  className="group relative break-inside-avoid cursor-pointer overflow-hidden bg-[#F0F0F0]"
+                  style={
+                    photo.imageMeta?.width && photo.imageMeta?.height
+                      ? {
+                          aspectRatio: `${photo.imageMeta.width} / ${photo.imageMeta.height}`,
+                        }
+                      : undefined
+                  }
+                  className={`group relative break-inside-avoid cursor-pointer overflow-hidden bg-[#EAE8E3] ${
+                    photo.imageMeta?.width && photo.imageMeta?.height
+                      ? ''
+                      : getImageAspectClasses(photo.aspect)
+                  }`}
                 >
                   <SmartImage
                     src={photo.thumbSrc ?? photo.src}
                     blurDataUrl={photo.blurDataUrl}
+                    loading={index < 8 ? 'eager' : 'lazy'}
                     alt={photo.title[lang]}
-                    className="w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                   />
                   <div className="absolute inset-0 flex flex-col justify-between bg-black/0 p-5 opacity-0 transition-all duration-400 group-hover:bg-black/60 group-hover:opacity-100">
                     <div>
