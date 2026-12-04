@@ -1,0 +1,405 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
+import type { Language, PhotoItem } from '../data/portfolio'
+import {
+  createDefaultState,
+  SYNC_CHANNEL_NAME,
+} from '../services/portfolioStore'
+import {
+  apiClient,
+  getAuthToken,
+  setAuthToken,
+  type ServerHealthStatus,
+} from '../services/apiClient'
+import type {
+  AboutConfig,
+  ActivityLog,
+  AdminUser,
+  BrandConfig,
+  CategoryItem,
+  PortfolioState,
+  SystemSettings,
+} from '../types/cms'
+
+interface PortfolioContextValue {
+  state: PortfolioState
+  currentUser: AdminUser | null
+  isLoading: boolean
+  serverHealth: ServerHealthStatus | null
+  storageError: string | null
+  clearStorageError: () => void
+  refreshHealth: () => Promise<ServerHealthStatus | null>
+  reloadFromServer: () => Promise<void>
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; message?: string }>
+  logout: () => void
+  recordVisit: (lang: Language) => void
+  recordPhotoView: (photoId: string) => void
+  addPhoto: (photo: PhotoItem) => void
+  updatePhoto: (id: string, patch: Partial<PhotoItem>) => void
+  deletePhoto: (id: string) => void
+  movePhoto: (id: string, direction: 'up' | 'down') => void
+  reorderBannerPhoto: (id: string, direction: 'up' | 'down') => void
+  addCategory: (category: CategoryItem) => void
+  updateCategory: (id: string, patch: Partial<CategoryItem>) => void
+  deleteCategory: (id: string) => void
+  updateBrand: (brand: BrandConfig, section?: ActivityLog['section']) => void
+  updateAbout: (about: AboutConfig) => void
+  addUser: (user: Omit<AdminUser, 'id' | 'createdAt' | 'lastLogin'>) => void
+  updateUser: (id: string, patch: Partial<AdminUser>) => void
+  deleteUser: (id: string) => void
+  updateSettings: (patch: Partial<SystemSettings>) => void
+  exportBackupJson: () => Promise<string>
+  importBackupJson: (
+    jsonStr: string
+  ) => Promise<{ ok: boolean; message: string }>
+  resetToDefaults: () => void
+}
+
+const PortfolioContext = createContext<PortfolioContextValue | null>(null)
+
+function broadcastStateUpdated() {
+  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return
+  try {
+    const channel = new BroadcastChannel(SYNC_CHANNEL_NAME)
+    channel.postMessage({ type: 'STATE_UPDATED', updatedAt: new Date().toISOString() })
+    channel.close()
+  } catch {
+    // ignore
+  }
+}
+
+export function PortfolioProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<PortfolioState>(() => createDefaultState())
+  const [currentUser, setCurrentUser] = useState<AdminUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [serverHealth, setServerHealth] = useState<ServerHealthStatus | null>(
+    null
+  )
+  const [storageError, setStorageError] = useState<string | null>(null)
+
+  const refreshHealth = useCallback(async () => {
+    try {
+      const health = await apiClient.getHealth()
+      setServerHealth(health)
+      if (!health.dbConnected && health.error) {
+        setStorageError(
+          `Chưa kết nối được MySQL (${health.dbHost}:${health.dbPort}/${health.dbName}): ${health.error}`
+        )
+      } else {
+        setStorageError(null)
+      }
+      return health
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Không thể kết nối tới API backend (http://127.0.0.1:4000).'
+      setServerHealth(null)
+      setStorageError(msg)
+      return null
+    }
+  }, [])
+
+  const reloadFromServer = useCallback(async () => {
+    try {
+      const res = await apiClient.getPortfolio()
+      setState(res.state)
+      setCurrentUser(res.currentUser)
+      if (!res.currentUser && getAuthToken()) {
+        setAuthToken(null)
+      }
+      setStorageError(null)
+    } catch (err) {
+      setStorageError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải dữ liệu từ MySQL. Vui lòng kiểm tra máy chủ MySQL và file .env.'
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  // Initial load from MySQL API + health check
+  useEffect(() => {
+    void reloadFromServer()
+    void refreshHealth()
+  }, [reloadFromServer, refreshHealth])
+
+  // Real-time cross-tab synchronization (Admin tab <-> Public Portfolio tab)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return
+    const channel = new BroadcastChannel(SYNC_CHANNEL_NAME)
+    channel.onmessage = (event) => {
+      if (event.data?.type === 'STATE_UPDATED') {
+        void reloadFromServer()
+      }
+    }
+    return () => channel.close()
+  }, [reloadFromServer])
+
+  const applyServerState = useCallback(
+    (nextState: PortfolioState) => {
+      setState(nextState)
+      setCurrentUser((prev) =>
+        prev
+          ? nextState.users.find(
+              (u) => u.id === prev.id && u.status === 'active'
+            ) ?? prev
+          : null
+      )
+      setStorageError(null)
+      broadcastStateUpdated()
+    },
+    []
+  )
+
+  const runMutation = useCallback(
+    async (task: () => Promise<{ ok: boolean; state: PortfolioState }>) => {
+      try {
+        const res = await task()
+        if (res.state) {
+          applyServerState(res.state)
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Không thể lưu thay đổi vào MySQL.'
+        setStorageError(msg)
+        if (msg.includes('Phiên đăng nhập')) {
+          setAuthToken(null)
+          setCurrentUser(null)
+        }
+      }
+    },
+    [applyServerState]
+  )
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const res = await apiClient.login(email, password)
+        setAuthToken(res.token)
+        setCurrentUser(res.user)
+        setState(res.state)
+        setStorageError(null)
+        void refreshHealth()
+        return { ok: true }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Đăng nhập thất bại. Vui lòng kiểm tra kết nối MySQL.',
+        }
+      }
+    },
+    [refreshHealth]
+  )
+
+  const logout = useCallback(() => {
+    void apiClient.logout().catch(() => {})
+    setAuthToken(null)
+    setCurrentUser(null)
+  }, [])
+
+  const recordVisit = useCallback((lang: Language) => {
+    void apiClient.recordVisit(lang).catch(() => {})
+  }, [])
+
+  const recordPhotoView = useCallback((photoId: string) => {
+    void apiClient.recordPhotoView(photoId).catch(() => {})
+  }, [])
+
+  const addPhoto = useCallback(
+    (photo: PhotoItem) => {
+      void runMutation(() => apiClient.addPhoto(photo))
+    },
+    [runMutation]
+  )
+
+  const updatePhoto = useCallback(
+    (id: string, patch: Partial<PhotoItem>) => {
+      void runMutation(() => apiClient.updatePhoto(id, patch))
+    },
+    [runMutation]
+  )
+
+  const deletePhoto = useCallback(
+    (id: string) => {
+      void runMutation(() => apiClient.deletePhoto(id))
+    },
+    [runMutation]
+  )
+
+  const movePhoto = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      void runMutation(() => apiClient.movePhoto(id, direction))
+    },
+    [runMutation]
+  )
+
+  const reorderBannerPhoto = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      void runMutation(() => apiClient.reorderBannerPhoto(id, direction))
+    },
+    [runMutation]
+  )
+
+  const addCategory = useCallback(
+    (category: CategoryItem) => {
+      void runMutation(() => apiClient.addCategory(category))
+    },
+    [runMutation]
+  )
+
+  const updateCategory = useCallback(
+    (id: string, patch: Partial<CategoryItem>) => {
+      void runMutation(() => apiClient.updateCategory(id, patch))
+    },
+    [runMutation]
+  )
+
+  const deleteCategory = useCallback(
+    (id: string) => {
+      void runMutation(() => apiClient.deleteCategory(id))
+    },
+    [runMutation]
+  )
+
+  const updateBrand = useCallback(
+    (brand: BrandConfig, section: ActivityLog['section'] = 'system') => {
+      const sanitizedBrand: BrandConfig = {
+        ...brand,
+        name: brand.name.trim() || state.brand.name,
+        monogram: brand.monogram.trim().toUpperCase(),
+        copyrightYear: brand.copyrightYear.trim() || state.brand.copyrightYear,
+      }
+      void runMutation(() => apiClient.updateBrand(sanitizedBrand, section))
+    },
+    [runMutation, state.brand.name, state.brand.copyrightYear]
+  )
+
+  const updateAbout = useCallback(
+    (about: AboutConfig) => {
+      void runMutation(() => apiClient.updateAbout(about))
+    },
+    [runMutation]
+  )
+
+  const addUser = useCallback(
+    (user: Omit<AdminUser, 'id' | 'createdAt' | 'lastLogin'>) => {
+      void runMutation(() => apiClient.addUser(user))
+    },
+    [runMutation]
+  )
+
+  const updateUser = useCallback(
+    (id: string, patch: Partial<AdminUser>) => {
+      void runMutation(() => apiClient.updateUser(id, patch))
+    },
+    [runMutation]
+  )
+
+  const deleteUser = useCallback(
+    (id: string) => {
+      void runMutation(() => apiClient.deleteUser(id))
+    },
+    [runMutation]
+  )
+
+  const updateSettings = useCallback(
+    (patch: Partial<SystemSettings>) => {
+      void runMutation(() => apiClient.updateSettings(patch))
+    },
+    [runMutation]
+  )
+
+  const exportBackupJson = useCallback(async () => {
+    const res = await apiClient.exportBackup()
+    if (res.state) applyServerState(res.state)
+    return JSON.stringify(res.backup, null, 2)
+  }, [applyServerState])
+
+  const importBackupJson = useCallback(
+    async (jsonStr: string) => {
+      try {
+        const parsed = JSON.parse(jsonStr)
+        const res = await apiClient.restoreBackup(parsed)
+        if (res.state) applyServerState(res.state)
+        void refreshHealth()
+        return { ok: true, message: res.message }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Không thể khôi phục từ file JSON.',
+        }
+      }
+    },
+    [applyServerState, refreshHealth]
+  )
+
+  const resetToDefaults = useCallback(() => {
+    void runMutation(() => apiClient.resetToDefaults())
+  }, [runMutation])
+
+  return (
+    <PortfolioContext.Provider
+      value={{
+        state,
+        currentUser,
+        isLoading,
+        serverHealth,
+        storageError,
+        clearStorageError: () => setStorageError(null),
+        refreshHealth,
+        reloadFromServer,
+        login,
+        logout,
+        recordVisit,
+        recordPhotoView,
+        addPhoto,
+        updatePhoto,
+        deletePhoto,
+        movePhoto,
+        reorderBannerPhoto,
+        addCategory,
+        updateCategory,
+        deleteCategory,
+        updateBrand,
+        updateAbout,
+        addUser,
+        updateUser,
+        deleteUser,
+        updateSettings,
+        exportBackupJson,
+        importBackupJson,
+        resetToDefaults,
+      }}
+    >
+      {children}
+    </PortfolioContext.Provider>
+  )
+}
+
+export function usePortfolio() {
+  const ctx = useContext(PortfolioContext)
+  if (!ctx) {
+    throw new Error('usePortfolio must be used inside PortfolioProvider')
+  }
+  return ctx
+}

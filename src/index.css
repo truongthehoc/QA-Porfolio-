@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-canvas: #FFFFFF;
+  --color-surface: #F0F0F0;
+  --color-ink: #111111;
+  --color-ink-muted: #666666;
+  --color-ink-subtle: #8E8E8E;
+  --color-hairline: #E5E5E5;
+  --color-gold: #C48F56;
+  --color-gold-dark: #A97741;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+/* Subtle continuous Ken Burns breathing motion */
+@keyframes slowBreathe {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.05) translate3d(-0.5%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-slow-breathe {
+  animation: slowBreathe 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Vertical rotated left-edge social strip (Novo signature) */
+.writing-vertical-rl {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-slow-breathe {
+    animation: none;
+  }
+}

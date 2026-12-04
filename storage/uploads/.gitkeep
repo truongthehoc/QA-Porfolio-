@@ -1,0 +1,2 @@
+# Giữ cấu trúc thư mục upload; mọi tệp ảnh upload bên trong đều được .gitignore
+# để đảm bảo khi deploy code mới không bao giờ ghi đè hay xóa ảnh đã tải lên.
