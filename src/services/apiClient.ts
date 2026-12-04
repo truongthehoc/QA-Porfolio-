@@ -5,6 +5,7 @@ import type {
   AdminUser,
   BrandConfig,
   CategoryItem,
+  ClearMockDataOptions,
   PortfolioState,
   SystemSettings,
 } from '../types/cms'
@@ -261,6 +262,15 @@ export const apiClient = {
     return apiFetch('/api/admin/restore', {
       method: 'POST',
       body: JSON.stringify(payload),
+    })
+  },
+
+  clearMockData(
+    options: ClearMockDataOptions
+  ): Promise<{ ok: boolean; message: string; state: PortfolioState }> {
+    return apiFetch('/api/admin/clear-mockdata', {
+      method: 'POST',
+      body: JSON.stringify(options),
     })
   },
 

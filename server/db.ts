@@ -232,6 +232,17 @@ export async function seedFullState(
 ): Promise<void> {
   const overwrite = options?.overwrite ?? false
 
+  // If the database was already initialized (brand_config exists) and this is a
+  // normal server startup (not an explicit reset/restore), NEVER re-seed mock data!
+  if (!overwrite) {
+    const [existingBrand] = await conn.query<RowDataPacket[]>(
+      'SELECT COUNT(*) AS cnt FROM brand_config'
+    )
+    if (Number(existingBrand[0]?.cnt ?? 0) > 0) {
+      return
+    }
+  }
+
   if (overwrite) {
     await conn.query('DELETE FROM brand_config')
     await conn.query('DELETE FROM about_config')

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
+  Eraser,
   FolderOpen,
   Image as ImageIcon,
   LayoutDashboard,
@@ -23,6 +24,7 @@ import { CategoriesSection } from './sections/CategoriesSection'
 import { AboutBrandSection } from './sections/AboutBrandSection'
 import { UsersSection } from './sections/UsersSection'
 import { SystemBackupSection } from './sections/SystemBackupSection'
+import { ClearMockDataSection } from './sections/ClearMockDataSection'
 
 interface AdminAppProps {
   onBackToSite: () => void
@@ -93,6 +95,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Cấu hình hệ thống',
         subtitle: 'Cập nhật thương hiệu hiển thị trên Header, thiết lập vận hành website, tối ưu ảnh và sao lưu dữ liệu.',
         icon: Settings,
+      },
+      {
+        id: 'mockdata',
+        label: 'Xóa mockdata',
+        subtitle: 'Dọn sạch ảnh mẫu, thống kê giả lập và tài khoản demo trong MySQL để sẵn sàng triển khai thực tế.',
+        icon: Eraser,
       },
     ],
   },
@@ -370,6 +378,9 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
           {activeTab === 'about' && <AboutBrandSection onNotify={notify} />}
           {activeTab === 'users' && <UsersSection onNotify={notify} />}
           {activeTab === 'system' && <SystemBackupSection onNotify={notify} />}
+          {activeTab === 'mockdata' && (
+            <ClearMockDataSection onNotify={notify} />
+          )}
         </main>
       </div>
 

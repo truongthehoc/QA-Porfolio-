@@ -71,7 +71,24 @@ export function HeroExhibition({
     return () => window.clearInterval(timer)
   }, [isMotionPlaying, isPausedByHover, total, goNext, slideDurationMs])
 
-  if (!current) return null
+  if (!current) {
+    return (
+      <section
+        id="trang-chu"
+        className="relative flex h-[72vh] min-h-[500px] w-full items-center justify-center bg-gradient-to-b from-[#26292E] via-[#1E2025] to-[#17191D] px-6 text-center text-white"
+      >
+        <div className="max-w-xl">
+          <div className="mx-auto h-[2px] w-12 bg-[#C48F56]" />
+          <h1 className="mt-5 text-[34px] font-bold tracking-[0.1em] text-[#E8A864] uppercase sm:text-[46px]">
+            {brand.name}
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed font-light text-white/75">
+            {brand.tagline[lang]}
+          </p>
+        </div>
+      </section>
+    )
+  }
 
   const categoryLabel =
     categories.find((c) => c.id === current.category)?.shortLabel[lang] ?? ''

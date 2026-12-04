@@ -1064,6 +1064,98 @@ app.post('/api/admin/restore', requireAdmin, async (req: AuthedRequest, res) => 
   }
 })
 
+app.post('/api/admin/clear-mockdata', requireAdmin, async (req: AuthedRequest, res) => {
+  try {
+    const conn = await ensureDb()
+    const {
+      removeSamplePhotos = true,
+      resetAnalytics = true,
+      removeDemoUsers = true,
+      clearActivityLogs = true,
+      clearSamplePortrait = false,
+    } = (req.body ?? {}) as {
+      removeSamplePhotos?: boolean
+      resetAnalytics?: boolean
+      removeDemoUsers?: boolean
+      clearActivityLogs?: boolean
+      clearSamplePortrait?: boolean
+    }
+
+    const summary: string[] = []
+
+    if (removeSamplePhotos) {
+      const sampleIds = [
+        'p-01', 'p-02', 'p-03', 'p-04',
+        's-01', 's-02', 's-03', 's-04',
+        'b-01', 'b-02', 'b-03', 'b-04',
+      ]
+      const placeholders = sampleIds.map(() => '?').join(', ')
+      const [result] = await conn.query(
+        `DELETE FROM photos WHERE src LIKE '/photos/%' OR id IN (${placeholders})`,
+        sampleIds
+      )
+      const affected = (result as { affectedRows?: number }).affectedRows ?? 0
+      summary.push(`${affected} ảnh mẫu`)
+    }
+
+    if (resetAnalytics) {
+      const today = getTodayDateStr()
+      await conn.query(
+        `UPDATE analytics_meta
+         SET total_visits = 0, total_photo_views = 0, lang_vi = 0, lang_en = 0
+         WHERE id = 1`
+      )
+      await conn.query('DELETE FROM analytics_daily')
+      await conn.query(
+        `INSERT INTO analytics_daily (date_key, label, visits, photo_views)
+         VALUES (?, ?, 0, 0)`,
+        [today.date, today.label]
+      )
+      await conn.query('UPDATE photos SET views_count = 0')
+      summary.push('số liệu thống kê giả lập')
+    }
+
+    if (removeDemoUsers) {
+      const [demoRows] = await conn.query<RowDataPacket[]>(
+        `SELECT id FROM admin_users
+         WHERE (id = 'u-editor' OR LOWER(email) = 'editor@quanganh.photo')
+           AND id <> ?`,
+        [req.adminUser!.id]
+      )
+      if (demoRows.length > 0) {
+        const demoIds = demoRows.map((r) => String(r.id))
+        const ph = demoIds.map(() => '?').join(', ')
+        await conn.query(`DELETE FROM admin_sessions WHERE user_id IN (${ph})`, demoIds)
+        await conn.query(`DELETE FROM admin_users WHERE id IN (${ph})`, demoIds)
+        summary.push(`${demoIds.length} tài khoản demo`)
+      }
+    }
+
+    if (clearSamplePortrait) {
+      const [portraitRes] = await conn.query(
+        `UPDATE about_config SET portrait_src = '' WHERE id = 1 AND portrait_src LIKE '/photos/%'`
+      )
+      const affected = (portraitRes as { affectedRows?: number }).affectedRows ?? 0
+      if (affected > 0) summary.push('ảnh chân dung mẫu')
+    }
+
+    if (clearActivityLogs) {
+      await conn.query('DELETE FROM activity_logs')
+    }
+
+    const detail =
+      summary.length > 0
+        ? `Đã xóa dữ liệu mẫu: ${summary.join(', ')}`
+        : 'Đã dọn dữ liệu mẫu sẵn sàng triển khai'
+
+    await addActivityLog(conn, req.adminUser!.name, detail, 'system')
+    const state = await loadFullPortfolioState(conn, true)
+    res.json({ ok: true, message: detail, state })
+  } catch (err) {
+    sendDbError(res, err)
+  }
+})
+
 app.post('/api/admin/reset', requireAdmin, async (req: AuthedRequest, res) => {
   try {
     const conn = await ensureDb()

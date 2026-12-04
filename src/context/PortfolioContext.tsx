@@ -23,6 +23,7 @@ import type {
   AdminUser,
   BrandConfig,
   CategoryItem,
+  ClearMockDataOptions,
   PortfolioState,
   SystemSettings,
 } from '../types/cms'
@@ -60,6 +61,9 @@ interface PortfolioContextValue {
   exportBackupJson: () => Promise<string>
   importBackupJson: (
     jsonStr: string
+  ) => Promise<{ ok: boolean; message: string }>
+  clearMockData: (
+    options: ClearMockDataOptions
   ) => Promise<{ ok: boolean; message: string }>
   resetToDefaults: () => void
 }
@@ -353,6 +357,25 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     [applyServerState, refreshHealth]
   )
 
+  const clearMockData = useCallback(
+    async (options: ClearMockDataOptions) => {
+      try {
+        const res = await apiClient.clearMockData(options)
+        if (res.state) applyServerState(res.state)
+        void refreshHealth()
+        return { ok: true, message: res.message }
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Không thể xóa dữ liệu mẫu trong MySQL.'
+        setStorageError(message)
+        return { ok: false, message }
+      }
+    },
+    [applyServerState, refreshHealth]
+  )
+
   const resetToDefaults = useCallback(() => {
     void runMutation(() => apiClient.resetToDefaults())
   }, [runMutation])
@@ -388,6 +411,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         updateSettings,
         exportBackupJson,
         importBackupJson,
+        clearMockData,
         resetToDefaults,
       }}
     >

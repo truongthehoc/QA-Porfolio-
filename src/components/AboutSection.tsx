@@ -76,14 +76,20 @@ export function AboutSection({ lang, isMotionPlaying }: AboutSectionProps) {
             </span>
 
             <div className="relative h-[300px] w-[300px] overflow-hidden rounded-full bg-white p-2 shadow-[16px_22px_48px_rgba(0,0,0,0.09)] sm:h-[380px] sm:w-[380px] lg:h-[420px] lg:w-[420px]">
-              <div className="h-full w-full overflow-hidden rounded-full bg-[#E5E5E5]">
-                <SmartImage
-                  src={about.portraitSrc}
-                  alt={brand.name}
-                  className={`h-full w-full object-cover ${
-                    isMotionPlaying ? 'animate-slow-breathe' : ''
-                  }`}
-                />
+              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#E5E5E5]">
+                {about.portraitSrc ? (
+                  <SmartImage
+                    src={about.portraitSrc}
+                    alt={brand.name}
+                    className={`h-full w-full object-cover ${
+                      isMotionPlaying ? 'animate-slow-breathe' : ''
+                    }`}
+                  />
+                ) : (
+                  <span className="text-[64px] font-bold tracking-[0.12em] text-[#B56B27]/50 uppercase select-none">
+                    {brand.monogram || brand.name.slice(0, 2)}
+                  </span>
+                )}
               </div>
             </div>
           </motion.div>

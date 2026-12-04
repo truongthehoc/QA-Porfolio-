@@ -114,6 +114,15 @@ export type AdminTabId =
   | 'about'
   | 'users'
   | 'system'
+  | 'mockdata'
+
+export interface ClearMockDataOptions {
+  removeSamplePhotos: boolean
+  resetAnalytics: boolean
+  removeDemoUsers: boolean
+  clearActivityLogs: boolean
+  clearSamplePortrait: boolean
+}
 
 export type DynamicPhotoItem = Omit<PhotoItem, 'category'> & {
   category: string

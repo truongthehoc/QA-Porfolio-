@@ -73,7 +73,7 @@ export function Footer({
             <a
               href="/"
               onClick={handleGoHome}
-              className="inline-flex items-center gap-2 text-[26px] font-bold tracking-[0.14em] text-[#111111] uppercase"
+              className="inline-flex items-center gap-2 text-[26px] font-bold tracking-[0.14em] text-[#B56B27] uppercase transition-opacity hover:opacity-85"
             >
               {brand.name}
               <span className="h-1.5 w-1.5 rounded-full bg-[#C48F56]" />
