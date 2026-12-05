@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Save, Upload } from 'lucide-react'
+import { Eye, EyeOff, Save, Upload } from 'lucide-react'
 import { usePortfolio } from '../../context/PortfolioContext'
 import { formatBytes, optimizeAndStoreImage } from '../../services/imageOptimizer'
 import { isIdbUrl } from '../../services/mediaStorage'
@@ -296,77 +296,146 @@ export function AboutBrandSection({ onNotify }: AboutBrandSectionProps) {
 
           {/* 3 Animated Stats */}
           <div className="border border-[#EAEAE6] bg-white p-6">
-            <h4 className="text-[15px] font-bold text-[#111111]">
-              3 Chỉ số thống kê nổi bật (Animated Counters)
-            </h4>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-[15px] font-bold text-[#111111]">
+                  3 Chỉ số thống kê nổi bật (Animated Counters)
+                </h4>
+                <p className="mt-0.5 text-[12px] font-light text-[#666662]">
+                  Chủ động bật hoặc tắt từng chỉ số hiển thị trên mục Về tôi.
+                </p>
+              </div>
+              <span className="border border-[#E2E2DC] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-semibold text-[#555552] tabular-nums">
+                Đang hiển thị{' '}
+                {aboutDraft.stats.filter((s) => s.enabled !== false).length}/
+                {aboutDraft.stats.length}
+              </span>
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-              {aboutDraft.stats.map((stat, idx) => (
-                <div
-                  key={idx}
-                  className="space-y-2.5 border border-[#EAEAE6] bg-[#FAFAFA] p-4"
-                >
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[10px] font-semibold text-[#666662] uppercase">
-                        Số
-                      </label>
+              {aboutDraft.stats.map((stat, idx) => {
+                const isEnabled = stat.enabled !== false
+                return (
+                  <div
+                    key={idx}
+                    className={`space-y-2.5 border p-4 transition-colors ${
+                      isEnabled
+                        ? 'border-[#EAEAE6] bg-[#FAFAFA]'
+                        : 'border-dashed border-[#DCDCD6] bg-[#F5F5F2]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-[#EAEAE6] pb-2.5">
+                      <span className="text-[10.5px] font-semibold tracking-[0.08em] text-[#666662] uppercase">
+                        Chỉ số #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        aria-pressed={isEnabled}
+                        title={
+                          isEnabled
+                            ? 'Tắt hiển thị chỉ số này trên Portfolio'
+                            : 'Bật hiển thị chỉ số này trên Portfolio'
+                        }
+                        onClick={() => {
+                          const next = [...aboutDraft.stats]
+                          next[idx] = {
+                            ...next[idx],
+                            enabled: !isEnabled,
+                          }
+                          setAboutDraft({ ...aboutDraft, stats: next })
+                        }}
+                        className={`inline-flex items-center gap-1 border px-2 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                          isEnabled
+                            ? 'border-[#DCECE5] bg-[#F3FAF7] text-[#1F7A5A] hover:bg-[#E7F5EE]'
+                            : 'border-[#E2E2DC] bg-white text-[#777772] hover:border-[#111111] hover:text-[#111111]'
+                        }`}
+                      >
+                        {isEnabled ? (
+                          <>
+                            <Eye className="h-3 w-3" />
+                            Hiển thị
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="h-3 w-3" />
+                            Đang ẩn
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <div
+                      className={`space-y-2.5 transition-opacity ${
+                        isEnabled ? 'opacity-100' : 'opacity-50'
+                      }`}
+                    >
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] font-semibold text-[#666662] uppercase">
+                            Số
+                          </label>
+                          <input
+                            type="number"
+                            disabled={!isEnabled}
+                            value={stat.value}
+                            onChange={(e) => {
+                              const next = [...aboutDraft.stats]
+                              next[idx] = {
+                                ...next[idx],
+                                value: Number(e.target.value) || 0,
+                              }
+                              setAboutDraft({ ...aboutDraft, stats: next })
+                            }}
+                            className="mt-1 w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[13px] font-semibold focus:border-[#C48F56] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#EFEFEB] disabled:text-[#8E8E88]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-semibold text-[#666662] uppercase">
+                            Hậu tố
+                          </label>
+                          <input
+                            disabled={!isEnabled}
+                            value={stat.suffix}
+                            onChange={(e) => {
+                              const next = [...aboutDraft.stats]
+                              next[idx] = { ...next[idx], suffix: e.target.value }
+                              setAboutDraft({ ...aboutDraft, stats: next })
+                            }}
+                            className="mt-1 w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[13px] focus:border-[#C48F56] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#EFEFEB] disabled:text-[#8E8E88]"
+                          />
+                        </div>
+                      </div>
                       <input
-                        type="number"
-                        value={stat.value}
+                        disabled={!isEnabled}
+                        value={stat.label.vi}
                         onChange={(e) => {
                           const next = [...aboutDraft.stats]
                           next[idx] = {
                             ...next[idx],
-                            value: Number(e.target.value) || 0,
+                            label: { ...next[idx].label, vi: e.target.value },
                           }
                           setAboutDraft({ ...aboutDraft, stats: next })
                         }}
-                        className="mt-1 w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[13px] font-semibold focus:border-[#C48F56] focus:outline-none"
+                        placeholder="Nhãn VIE"
+                        className="w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[12px] focus:border-[#C48F56] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#EFEFEB] disabled:text-[#8E8E88]"
                       />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-semibold text-[#666662] uppercase">
-                        Hậu tố
-                      </label>
                       <input
-                        value={stat.suffix}
+                        disabled={!isEnabled}
+                        value={stat.label.en}
                         onChange={(e) => {
                           const next = [...aboutDraft.stats]
-                          next[idx] = { ...next[idx], suffix: e.target.value }
+                          next[idx] = {
+                            ...next[idx],
+                            label: { ...next[idx].label, en: e.target.value },
+                          }
                           setAboutDraft({ ...aboutDraft, stats: next })
                         }}
-                        className="mt-1 w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[13px] focus:border-[#C48F56] focus:outline-none"
+                        placeholder="Label ENG"
+                        className="w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[12px] focus:border-[#C48F56] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#EFEFEB] disabled:text-[#8E8E88]"
                       />
                     </div>
                   </div>
-                  <input
-                    value={stat.label.vi}
-                    onChange={(e) => {
-                      const next = [...aboutDraft.stats]
-                      next[idx] = {
-                        ...next[idx],
-                        label: { ...next[idx].label, vi: e.target.value },
-                      }
-                      setAboutDraft({ ...aboutDraft, stats: next })
-                    }}
-                    placeholder="Nhãn VIE"
-                    className="w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[12px] focus:border-[#C48F56] focus:outline-none"
-                  />
-                  <input
-                    value={stat.label.en}
-                    onChange={(e) => {
-                      const next = [...aboutDraft.stats]
-                      next[idx] = {
-                        ...next[idx],
-                        label: { ...next[idx].label, en: e.target.value },
-                      }
-                      setAboutDraft({ ...aboutDraft, stats: next })
-                    }}
-                    placeholder="Label ENG"
-                    className="w-full border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[12px] focus:border-[#C48F56] focus:outline-none"
-                  />
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>

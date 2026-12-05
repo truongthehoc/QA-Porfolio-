@@ -52,6 +52,13 @@ export function AboutSection({ lang, isMotionPlaying }: AboutSectionProps) {
   const { state } = usePortfolio()
   const about = state.about
   const brand = state.brand
+  const visibleStats = about.stats.filter((stat) => stat.enabled !== false)
+  const statGridClass =
+    visibleStats.length === 1
+      ? 'grid-cols-1'
+      : visibleStats.length === 2
+        ? 'grid-cols-2'
+        : 'grid-cols-3'
 
   return (
     <section
@@ -120,19 +127,23 @@ export function AboutSection({ lang, isMotionPlaying }: AboutSectionProps) {
               ))}
             </div>
 
-            {/* 3-Column Animated Counter Stats */}
-            <div className="mt-9 grid grid-cols-3 gap-6 border-t border-[#DFDFDF] pt-8">
-              {about.stats.map((stat, idx) => (
-                <div key={idx}>
-                  <div className="text-[32px] leading-none font-extralight tracking-tight text-[#C48F56] sm:text-[42px]">
-                    <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+            {/* Animated Counter Stats */}
+            {visibleStats.length > 0 && (
+              <div
+                className={`mt-9 grid ${statGridClass} gap-6 border-t border-[#DFDFDF] pt-8`}
+              >
+                {visibleStats.map((stat, idx) => (
+                  <div key={`${stat.label.en}-${idx}`}>
+                    <div className="text-[32px] leading-none font-extralight tracking-tight text-[#C48F56] sm:text-[42px]">
+                      <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+                    </div>
+                    <p className="mt-2.5 text-[12px] leading-snug font-normal text-[#444444] sm:text-[13px]">
+                      {stat.label[lang]}
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-[12px] leading-snug font-normal text-[#444444] sm:text-[13px]">
-                    {stat.label[lang]}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
             {/* Clean Uppercase CTA */}
             <div className="mt-9 flex flex-wrap items-center gap-7">

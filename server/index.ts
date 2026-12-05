@@ -917,7 +917,12 @@ app.put('/api/admin/about', requireAdmin, async (req: AuthedRequest, res) => {
         about.portraitSrc,
         JSON.stringify(about.paragraphs.vi),
         JSON.stringify(about.paragraphs.en),
-        JSON.stringify(about.stats),
+        JSON.stringify(
+          (about.stats ?? []).map((s) => ({
+            ...s,
+            enabled: s.enabled !== false,
+          }))
+        ),
       ]
     )
     await addActivityLog(

@@ -33,6 +33,7 @@ export interface AboutStat {
   value: number
   suffix: string
   label: LocalizedText
+  enabled?: boolean
 }
 
 export interface AboutConfig {

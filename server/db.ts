@@ -647,7 +647,12 @@ export async function loadFullPortfolioState(
           vi: JSON.parse(String(aboutRow.paragraphs_vi || '[]')),
           en: JSON.parse(String(aboutRow.paragraphs_en || '[]')),
         },
-        stats: JSON.parse(String(aboutRow.stats_json || '[]')),
+        stats: (JSON.parse(String(aboutRow.stats_json || '[]')) as AboutConfig['stats']).map(
+          (s) => ({
+            ...s,
+            enabled: s.enabled !== false,
+          })
+        ),
       }
     : empty.about
 

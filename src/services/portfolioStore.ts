@@ -120,7 +120,11 @@ export function createDefaultState(): PortfolioState {
         vi: [...ABOUT.paragraphs.vi],
         en: [...ABOUT.paragraphs.en],
       },
-      stats: ABOUT.stats.map((s) => ({ ...s, label: { ...s.label } })),
+      stats: ABOUT.stats.map((s) => ({
+        ...s,
+        label: { ...s.label },
+        enabled: s.enabled !== false,
+      })),
     },
     categories: CATEGORIES.map((c) => ({
       id: c.id,
@@ -202,7 +206,16 @@ export const portfolioRepository = {
         ...fallback,
         ...parsed,
         brand: { ...fallback.brand, ...parsed.brand },
-        about: { ...fallback.about, ...parsed.about },
+        about: {
+          ...fallback.about,
+          ...parsed.about,
+          stats: Array.isArray(parsed.about?.stats)
+            ? parsed.about.stats.map((s) => ({
+                ...s,
+                enabled: s.enabled !== false,
+              }))
+            : fallback.about.stats,
+        },
         settings: { ...fallback.settings, ...parsed.settings },
         analytics: { ...fallback.analytics, ...parsed.analytics },
         categories:

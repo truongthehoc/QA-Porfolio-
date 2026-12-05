@@ -181,16 +181,19 @@ export const ABOUT = {
       value: 140,
       suffix: '+',
       label: { vi: 'Bộ ảnh đã thực hiện', en: 'Completed Sessions' },
+      enabled: true,
     },
     {
       value: 6,
       suffix: '+',
       label: { vi: 'Năm cầm máy', en: 'Years Behind the Lens' },
+      enabled: true,
     },
     {
       value: 230,
       suffix: '+',
       label: { vi: 'Khách hàng & Gia đình', en: 'Happy Clients & Families' },
+      enabled: true,
     },
   ],
 }
