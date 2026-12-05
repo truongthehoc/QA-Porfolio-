@@ -112,19 +112,21 @@ export function HeroExhibition({
   const transitionTokenRef = useRef(0)
   const cleanupTimerRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
-  const remainingMsRef = useRef<number>(slideDurationMs)
-  const timerStartedAtRef = useRef<number>(0)
+  const timerStateRef = useRef<{
+    cycleKey: number
+    durationMs: number
+    remainingMs: number
+  }>({
+    cycleKey: 0,
+    durationMs: slideDurationMs,
+    remainingMs: slideDurationMs,
+  })
 
   const total = photos.length
   const safeIndex = total > 0 ? activeIndex % total : 0
   const current = photos[safeIndex] ?? photos[0]
   const nextSlide = photos[(safeIndex + 1) % Math.max(total, 1)]
   const resolvedNextSrc = useResolvedMediaUrl(nextSlide?.src)
-
-  // Keep remaining duration synced when banner interval changes in CMS
-  useEffect(() => {
-    remainingMsRef.current = slideDurationMs
-  }, [slideDurationMs])
 
   // Warm browser image cache + decode for the upcoming slide immediately
   useEffect(() => {
@@ -144,6 +146,7 @@ export function HeroExhibition({
   // Cleanup pending timers/raf on unmount
   useEffect(() => {
     return () => {
+      transitionTokenRef.current += 1
       if (cleanupTimerRef.current !== null) {
         window.clearTimeout(cleanupTimerRef.current)
       }
@@ -186,7 +189,6 @@ export function HeroExhibition({
       setEnteringReady(false)
       setActiveIndex(normalizedIdx)
       setCycleKey((k) => k + 1)
-      remainingMsRef.current = slideDurationMs
 
       // Commit opacity:0 on the incoming slide first, then smoothly fade to opacity:1
       rafRef.current = window.requestAnimationFrame(() => {
@@ -200,7 +202,7 @@ export function HeroExhibition({
         cleanupTimerRef.current = null
       }, CROSSFADE_MS + 80)
     },
-    [photos, safeIndex, total, slideDurationMs]
+    [photos, safeIndex, total]
   )
 
   const isAnimating = isMotionPlaying && !isPausedByHover && total > 1
@@ -208,18 +210,37 @@ export function HeroExhibition({
   // Pause/resume auto-advance timer seamlessly without resetting progress on hover
   useEffect(() => {
     if (!isAnimating) return
-    const waitMs = Math.max(80, remainingMsRef.current)
-    timerStartedAtRef.current = performance.now()
+
+    const timerState = timerStateRef.current
+    if (
+      timerState.cycleKey !== cycleKey ||
+      timerState.durationMs !== slideDurationMs
+    ) {
+      timerState.cycleKey = cycleKey
+      timerState.durationMs = slideDurationMs
+      timerState.remainingMs = slideDurationMs
+    }
+
+    const waitMs = Math.max(80, timerState.remainingMs)
+    const startedAt = performance.now()
+    let fired = false
 
     const timer = window.setTimeout(() => {
-      remainingMsRef.current = slideDurationMs
+      fired = true
+      timerState.remainingMs = slideDurationMs
       void transitionTo(safeIndex + 1)
     }, waitMs)
 
     return () => {
       window.clearTimeout(timer)
-      const elapsed = performance.now() - timerStartedAtRef.current
-      remainingMsRef.current = Math.max(0, waitMs - elapsed)
+      if (
+        !fired &&
+        timerState.cycleKey === cycleKey &&
+        timerState.durationMs === slideDurationMs
+      ) {
+        const elapsed = performance.now() - startedAt
+        timerState.remainingMs = Math.max(0, waitMs - elapsed)
+      }
     }
   }, [isAnimating, safeIndex, cycleKey, slideDurationMs, transitionTo])
 
@@ -428,7 +449,7 @@ export function HeroExhibition({
                     />
                     {isActive && (
                       <circle
-                        key={cycleKey}
+                        key={`${cycleKey}-${slideDurationMs}`}
                         cx="20"
                         cy="20"
                         r={RING_RADIUS}
