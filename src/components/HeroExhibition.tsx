@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronRight } from 'lucide-react'
 import {
@@ -22,15 +22,75 @@ interface HeroExhibitionProps {
   onSelectPhoto: (photo: PhotoItem) => void
 }
 
-const KEN_BURNS_VARIANTS = [
-  { initial: { scale: 1.09, x: '-1.2%', y: '-0.6%' }, animate: { scale: 1.01, x: '0.8%', y: '0.5%' } },
-  { initial: { scale: 1.01, x: '0.8%', y: '0.4%' }, animate: { scale: 1.08, x: '-1.0%', y: '-0.6%' } },
-  { initial: { scale: 1.08, x: '0.5%', y: '-1.0%' }, animate: { scale: 1.0, x: '-0.6%', y: '0.7%' } },
-  { initial: { scale: 1.02, x: '-0.9%', y: '0.7%' }, animate: { scale: 1.09, x: '0.7%', y: '-0.5%' } },
-]
-
 const RING_RADIUS = 17
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+const CROSSFADE_MS = 850
+
+interface HeroSlideLayerProps {
+  photo: PhotoItem
+  lang: Language
+  slideIndex: number
+  isIncoming: boolean
+  isVisible: boolean
+  showBlurBackdrop: boolean
+  isMotionPlaying: boolean
+  slideDurationMs: number
+}
+
+function HeroSlideLayer({
+  photo,
+  lang,
+  slideIndex,
+  isIncoming,
+  isVisible,
+  showBlurBackdrop,
+  isMotionPlaying,
+  slideDurationMs,
+}: HeroSlideLayerProps) {
+  const resolvedSrc = useResolvedMediaUrl(photo.src)
+  const kbVariant = slideIndex % 4
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      style={{
+        zIndex: isIncoming ? 2 : 1,
+        opacity: isVisible ? 1 : 0,
+        transition: isIncoming
+          ? `opacity ${CROSSFADE_MS}ms cubic-bezier(0.25, 0.1, 0.25, 1)`
+          : 'none',
+        willChange: isIncoming ? 'opacity' : 'auto',
+        ...(showBlurBackdrop && photo.blurDataUrl
+          ? {
+              backgroundImage: `url("${photo.blurDataUrl}")`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : {}),
+      }}
+    >
+      <img
+        src={resolvedSrc || photo.blurDataUrl || ''}
+        alt={photo.title[lang]}
+        loading="eager"
+        decoding="async"
+        fetchPriority={slideIndex === 0 ? 'high' : 'auto'}
+        onLoad={() => markImageLoaded(resolvedSrc)}
+        className={`h-full w-full object-cover object-center select-none ${
+          isMotionPlaying ? `hero-kb-motion hero-kb-${kbVariant}` : ''
+        }`}
+        style={
+          isMotionPlaying
+            ? {
+                animationDuration: `${slideDurationMs + CROSSFADE_MS * 2}ms`,
+                animationPlayState: 'running',
+              }
+            : { transform: 'scale(1.02)' }
+        }
+      />
+    </div>
+  )
+}
 
 export function HeroExhibition({
   photos,
@@ -44,69 +104,124 @@ export function HeroExhibition({
   const slideDurationMs = Math.max(2500, state.settings.bannerIntervalMs || 5600)
 
   const [activeIndex, setActiveIndex] = useState(0)
+  const [outgoingId, setOutgoingId] = useState<string | null>(null)
+  const [enteringReady, setEnteringReady] = useState(true)
   const [isPausedByHover, setIsPausedByHover] = useState(false)
   const [cycleKey, setCycleKey] = useState(0)
+
+  const transitionTokenRef = useRef(0)
+  const cleanupTimerRef = useRef<number | null>(null)
+  const rafRef = useRef<number | null>(null)
+  const remainingMsRef = useRef<number>(slideDurationMs)
+  const timerStartedAtRef = useRef<number>(0)
 
   const total = photos.length
   const safeIndex = total > 0 ? activeIndex % total : 0
   const current = photos[safeIndex] ?? photos[0]
   const nextSlide = photos[(safeIndex + 1) % Math.max(total, 1)]
-  const resolvedCurrentSrc = useResolvedMediaUrl(current?.src)
-  const resolvedCurrentThumb = useResolvedMediaUrl(current?.thumbSrc)
   const resolvedNextSrc = useResolvedMediaUrl(nextSlide?.src)
-  const heroImgRef = useRef<HTMLImageElement>(null)
-  const [currentLoaded, setCurrentLoaded] = useState<boolean>(() =>
-    isImageLoaded(resolvedCurrentSrc)
-  )
 
-  useLayoutEffect(() => {
-    if (!resolvedCurrentSrc) {
-      setCurrentLoaded(false)
-      return
-    }
-    if (isImageLoaded(resolvedCurrentSrc)) {
-      setCurrentLoaded(true)
-      return
-    }
-    const el = heroImgRef.current
-    if (el && el.complete && el.naturalWidth > 0) {
-      markImageLoaded(resolvedCurrentSrc)
-      setCurrentLoaded(true)
-      return
-    }
-    setCurrentLoaded(false)
-  }, [resolvedCurrentSrc])
+  // Keep remaining duration synced when banner interval changes in CMS
+  useEffect(() => {
+    remainingMsRef.current = slideDurationMs
+  }, [slideDurationMs])
 
-  // Warm browser image cache for the upcoming slide immediately
+  // Warm browser image cache + decode for the upcoming slide immediately
   useEffect(() => {
     if (!resolvedNextSrc) return
     void preloadImage(resolvedNextSrc)
   }, [resolvedNextSrc])
 
-  // Quietly warm remaining hero slides so crossfades are zero-flash
+  // Preload & decode all hero slides right away so every transition is zero-stutter
   useEffect(() => {
     if (photos.length <= 1) return
     const timer = window.setTimeout(() => {
       preloadImages(photos.map((p) => p.src))
-    }, 250)
+    }, 100)
     return () => window.clearTimeout(timer)
   }, [photos])
 
-  const goNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % total)
-    setCycleKey((k) => k + 1)
-  }, [total])
-
-  const goTo = useCallback((idx: number) => {
-    setActiveIndex(idx)
-    setCycleKey((k) => k + 1)
+  // Cleanup pending timers/raf on unmount
+  useEffect(() => {
+    return () => {
+      if (cleanupTimerRef.current !== null) {
+        window.clearTimeout(cleanupTimerRef.current)
+      }
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+      }
+    }
   }, [])
 
+  const transitionTo = useCallback(
+    async (targetIdx: number) => {
+      if (total <= 1) return
+      const normalizedIdx = ((targetIdx % total) + total) % total
+      if (normalizedIdx === safeIndex) return
+
+      const token = ++transitionTokenRef.current
+      const targetPhoto = photos[normalizedIdx]
+
+      // Ensure target image is decoded before starting the crossfade
+      if (targetPhoto?.src && !isImageLoaded(targetPhoto.src)) {
+        await Promise.race([
+          preloadImage(targetPhoto.src),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 1400)),
+        ])
+      }
+
+      if (token !== transitionTokenRef.current) return
+
+      if (cleanupTimerRef.current !== null) {
+        window.clearTimeout(cleanupTimerRef.current)
+        cleanupTimerRef.current = null
+      }
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+
+      const prevId = photos[safeIndex]?.id ?? null
+      setOutgoingId(prevId)
+      setEnteringReady(false)
+      setActiveIndex(normalizedIdx)
+      setCycleKey((k) => k + 1)
+      remainingMsRef.current = slideDurationMs
+
+      // Commit opacity:0 on the incoming slide first, then smoothly fade to opacity:1
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = window.requestAnimationFrame(() => {
+          setEnteringReady(true)
+        })
+      })
+
+      cleanupTimerRef.current = window.setTimeout(() => {
+        setOutgoingId(null)
+        cleanupTimerRef.current = null
+      }, CROSSFADE_MS + 80)
+    },
+    [photos, safeIndex, total, slideDurationMs]
+  )
+
+  const isAnimating = isMotionPlaying && !isPausedByHover && total > 1
+
+  // Pause/resume auto-advance timer seamlessly without resetting progress on hover
   useEffect(() => {
-    if (!isMotionPlaying || isPausedByHover || total <= 1) return
-    const timer = window.setInterval(goNext, slideDurationMs)
-    return () => window.clearInterval(timer)
-  }, [isMotionPlaying, isPausedByHover, total, goNext, slideDurationMs])
+    if (!isAnimating) return
+    const waitMs = Math.max(80, remainingMsRef.current)
+    timerStartedAtRef.current = performance.now()
+
+    const timer = window.setTimeout(() => {
+      remainingMsRef.current = slideDurationMs
+      void transitionTo(safeIndex + 1)
+    }, waitMs)
+
+    return () => {
+      window.clearTimeout(timer)
+      const elapsed = performance.now() - timerStartedAtRef.current
+      remainingMsRef.current = Math.max(0, waitMs - elapsed)
+    }
+  }, [isAnimating, safeIndex, cycleKey, slideDurationMs, transitionTo])
 
   if (!current) {
     return (
@@ -129,13 +244,41 @@ export function HeroExhibition({
 
   const categoryLabel =
     categories.find((c) => c.id === current.category)?.shortLabel[lang] ?? ''
-  const kenBurns = KEN_BURNS_VARIANTS[safeIndex % KEN_BURNS_VARIANTS.length]
-  const isAnimating = isMotionPlaying && !isPausedByHover
-  const heroBackdrop =
-    resolvedCurrentThumb && resolvedCurrentThumb !== resolvedCurrentSrc
-      ? resolvedCurrentThumb
-      : current.blurDataUrl || ''
-  const hasBackdrop = Boolean(heroBackdrop)
+  const metaLabel = [current.location[lang], current.camera, current.lens]
+    .filter(Boolean)
+    .join(' · ')
+
+  const outgoingPhoto =
+    outgoingId && outgoingId !== current.id
+      ? photos.find((p) => p.id === outgoingId) ?? null
+      : null
+  const outgoingIdx = outgoingPhoto
+    ? photos.findIndex((p) => p.id === outgoingPhoto.id)
+    : -1
+
+  // Keep steady outgoing slide at z-1 (opacity:1) while incoming slide fades 0->1 at z-2
+  const slideLayers: Array<{
+    photo: PhotoItem
+    slideIndex: number
+    isIncoming: boolean
+    isVisible: boolean
+  }> = []
+
+  if (outgoingPhoto) {
+    slideLayers.push({
+      photo: outgoingPhoto,
+      slideIndex: outgoingIdx >= 0 ? outgoingIdx : 0,
+      isIncoming: false,
+      isVisible: true,
+    })
+  }
+
+  slideLayers.push({
+    photo: current,
+    slideIndex: safeIndex,
+    isIncoming: Boolean(outgoingPhoto),
+    isVisible: outgoingPhoto ? enteringReady : true,
+  })
 
   return (
     <section
@@ -144,89 +287,57 @@ export function HeroExhibition({
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => setIsPausedByHover(false)}
     >
-      {/* Full-Bleed Autonomous Crossfade + Ken Burns Photography Backdrop */}
-      <AnimatePresence mode="sync" initial={false}>
-        <motion.div
-          key={current.id}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 bg-[#181A1D]"
-        >
-          {hasBackdrop && (
-            <img
-              src={heroBackdrop}
-              alt=""
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center select-none transition-opacity duration-500 delay-200 ${
-                currentLoaded ? 'opacity-0' : 'opacity-100'
-              } ${
-                resolvedCurrentThumb && resolvedCurrentThumb !== resolvedCurrentSrc
-                  ? ''
-                  : 'scale-105 blur-xl'
-              }`}
-            />
-          )}
-          <motion.img
-            ref={heroImgRef}
-            src={resolvedCurrentSrc || current.blurDataUrl || ''}
-            alt={current.title[lang]}
-            loading="eager"
-            decoding={safeIndex === 0 ? 'sync' : 'async'}
-            fetchPriority="high"
-            onLoad={() => {
-              markImageLoaded(resolvedCurrentSrc)
-              setCurrentLoaded(true)
-            }}
-            onError={() => setCurrentLoaded(true)}
-            initial={isMotionPlaying ? kenBurns.initial : { scale: 1.02, x: 0, y: 0 }}
-            animate={isMotionPlaying ? kenBurns.animate : { scale: 1.02, x: 0, y: 0 }}
-            transition={{
-              duration: slideDurationMs / 1000 + 1.4,
-              ease: 'linear',
-            }}
-            className={`relative z-[1] h-full w-full object-cover object-center select-none transition-opacity duration-300 ${
-              !currentLoaded && hasBackdrop ? 'opacity-0' : 'opacity-100'
-            }`}
+      {/* Full-Bleed Zero-Flash Layered Crossfade + GPU Ken Burns Backdrop */}
+      <div className="absolute inset-0">
+        {slideLayers.map((layer) => (
+          <HeroSlideLayer
+            key={layer.photo.id}
+            photo={layer.photo}
+            lang={lang}
+            slideIndex={layer.slideIndex}
+            isIncoming={layer.isIncoming}
+            isVisible={layer.isVisible}
+            showBlurBackdrop={!outgoingPhoto}
+            isMotionPlaying={isMotionPlaying}
+            slideDurationMs={slideDurationMs}
           />
-        </motion.div>
-      </AnimatePresence>
+        ))}
+      </div>
 
-      {/* Editorial Contrast Scrims */}
+      {/* Editorial Contrast Scrims (gentle overall vignette, preserves vibrant subject) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/65"
+        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-black/40 via-black/5 to-black/60"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-transparent"
+        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-tr from-black/50 via-black/15 to-transparent"
       />
 
       {/* Left-Edge Vertical Social Strip */}
       <div className="absolute left-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-4 lg:flex xl:left-8">
-        <div className="writing-vertical-rl flex items-center gap-4 text-[11px] font-medium tracking-[0.18em] text-white/80">
+        <div className="writing-vertical-rl flex items-center gap-4 rounded-full border border-white/15 bg-black/30 px-2 py-4 text-[11px] font-medium tracking-[0.18em] text-white/90 backdrop-blur-xs">
           <a
             href={brand.instagram}
             target="_blank"
             rel="noreferrer"
-            className="transition-colors hover:text-[#C48F56]"
+            className="transition-colors hover:text-[#F5CB8E]"
           >
             instagram
           </a>
-          <span className="h-1 w-1 rounded-full bg-[#C48F56]" />
+          <span className="h-1 w-1 rounded-full bg-[#E8B268]" />
           <a
             href={brand.facebook}
             target="_blank"
             rel="noreferrer"
-            className="transition-colors hover:text-[#C48F56]"
+            className="transition-colors hover:text-[#F5CB8E]"
           >
             facebook
           </a>
-          <span className="h-1 w-1 rounded-full bg-[#C48F56]" />
+          <span className="h-1 w-1 rounded-full bg-[#E8B268]" />
           <a
             href={`mailto:${brand.email}`}
-            className="transition-colors hover:text-[#C48F56]"
+            className="transition-colors hover:text-[#F5CB8E]"
           >
             email
           </a>
@@ -236,31 +347,34 @@ export function HeroExhibition({
       {/* Bottom-Left Hero Editorial Overlay + Circular SVG Progress Controls */}
       <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col justify-end px-6 pb-12 sm:px-10 sm:pb-16 lg:px-20 lg:pb-16">
         <div className="max-w-xl">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${current.id}-${lang}`}
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="inline-block text-[11px] font-semibold tracking-[0.22em] text-[#C48F56] uppercase">
-                {categoryLabel}
-              </span>
+              {categoryLabel && (
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#E8B878]/40 bg-black/52 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-[#F5CB8E] uppercase shadow-[0_4px_16px_rgba(0,0,0,0.24)] backdrop-blur-md">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E8B268]" />
+                  {categoryLabel}
+                </span>
+              )}
 
-              <h1 className="mt-3 text-[34px] leading-[1.15] font-bold tracking-[-0.015em] text-white sm:text-[46px] lg:text-[54px]">
+              <h1 className="mt-3.5 text-[34px] leading-[1.15] font-bold tracking-[-0.015em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)] sm:text-[46px] lg:text-[54px]">
                 {current.title[lang]}
               </h1>
 
-              <p className="mt-4 max-w-lg text-[14.5px] leading-[1.75] font-light text-white/85 sm:text-[15.5px]">
+              <p className="mt-4 max-w-lg text-[14.5px] leading-[1.75] font-light text-white/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.5)] sm:text-[15.5px]">
                 {current.story[lang]}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-6">
+              <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => onSelectPhoto(current)}
-                  className="group inline-flex items-center gap-2 text-[12px] font-semibold tracking-[0.18em] text-[#C48F56] uppercase transition-colors hover:text-white cursor-pointer"
+                  className="group inline-flex items-center gap-2 rounded-full border border-[#E8B878]/50 bg-black/58 px-5 py-2.5 text-[12px] font-semibold tracking-[0.18em] text-[#F6CE92] uppercase shadow-[0_6px_22px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-300 hover:border-[#C48F56] hover:bg-[#C48F56] hover:text-white cursor-pointer"
                 >
                   <span>{UI_COPY.hero.viewWork[lang]}</span>
                   <ChevronRight
@@ -271,7 +385,7 @@ export function HeroExhibition({
 
                 <a
                   href="#tac-pham"
-                  className="text-[12px] font-medium tracking-[0.16em] text-white/75 uppercase transition-colors hover:text-white"
+                  className="inline-flex items-center rounded-full border border-white/25 bg-black/42 px-4 py-2.5 text-[12px] font-medium tracking-[0.16em] text-white/95 uppercase shadow-[0_4px_16px_rgba(0,0,0,0.2)] backdrop-blur-md transition-all duration-300 hover:border-white/50 hover:bg-black/62 hover:text-white"
                 >
                   {UI_COPY.hero.collection[lang]}
                 </a>
@@ -280,8 +394,8 @@ export function HeroExhibition({
           </AnimatePresence>
         </div>
 
-        {/* Circular SVG Progress Ring Slide Selectors */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-white/15 pt-6 sm:mt-12">
+        {/* Circular SVG Progress Ring Slide Selectors + Highlighted Metadata */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-white/20 pt-6 sm:mt-12">
           <div
             className="flex items-center gap-2.5 sm:gap-3"
             role="tablist"
@@ -297,8 +411,8 @@ export function HeroExhibition({
                   role="tab"
                   aria-selected={isActive}
                   aria-label={`${label}: ${photo.title[lang]}`}
-                  onClick={() => goTo(idx)}
-                  className="relative flex h-10 w-10 items-center justify-center rounded-full cursor-pointer group"
+                  onClick={() => void transitionTo(idx)}
+                  className="group relative flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-xs transition-colors hover:bg-black/58 cursor-pointer"
                 >
                   <svg
                     viewBox="0 0 40 40"
@@ -309,28 +423,30 @@ export function HeroExhibition({
                       cy="20"
                       r={RING_RADIUS}
                       fill="none"
-                      stroke="rgba(255,255,255,0.22)"
+                      stroke="rgba(255,255,255,0.28)"
                       strokeWidth="1.5"
                     />
                     {isActive && (
-                      <motion.circle
-                        key={`${cycleKey}-${isAnimating}`}
+                      <circle
+                        key={cycleKey}
                         cx="20"
                         cy="20"
                         r={RING_RADIUS}
                         fill="none"
-                        stroke="#C48F56"
+                        stroke="#F5CB8E"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeDasharray={RING_CIRCUMFERENCE}
-                        initial={{ strokeDashoffset: RING_CIRCUMFERENCE }}
-                        animate={{
-                          strokeDashoffset: isAnimating ? 0 : RING_CIRCUMFERENCE * 0.25,
-                        }}
-                        transition={
-                          isAnimating
-                            ? { duration: slideDurationMs / 1000, ease: 'linear' }
-                            : { duration: 0.3 }
+                        className={total > 1 ? 'hero-ring-progress' : ''}
+                        style={
+                          total > 1
+                            ? {
+                                animationDuration: `${slideDurationMs}ms`,
+                                animationPlayState: isAnimating
+                                  ? 'running'
+                                  : 'paused',
+                              }
+                            : { strokeDashoffset: 0 }
                         }
                       />
                     )}
@@ -338,8 +454,8 @@ export function HeroExhibition({
                   <span
                     className={`relative text-[11px] font-semibold tracking-[0.04em] transition-colors ${
                       isActive
-                        ? 'text-[#C48F56]'
-                        : 'text-white/70 group-hover:text-white'
+                        ? 'text-[#F5CB8E]'
+                        : 'text-white/85 group-hover:text-white'
                     }`}
                   >
                     {label}
@@ -349,9 +465,11 @@ export function HeroExhibition({
             })}
           </div>
 
-          <p className="hidden text-[12px] font-light tracking-[0.04em] text-white/70 sm:block">
-            {current.location[lang]} · {current.camera} · {current.lens}
-          </p>
+          {metaLabel && (
+            <p className="hidden rounded-full border border-white/22 bg-black/52 px-4 py-1.5 text-[12px] font-normal tracking-[0.04em] text-white/95 shadow-[0_4px_16px_rgba(0,0,0,0.24)] backdrop-blur-md sm:inline-flex sm:items-center">
+              {metaLabel}
+            </p>
+          )}
         </div>
       </div>
     </section>

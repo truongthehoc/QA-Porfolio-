@@ -51,6 +51,84 @@
   will-change: transform;
 }
 
+/* GPU-composited Ken Burns keyframes for hero slides (zero JS frame jank) */
+@keyframes heroKenBurns0 {
+  0% {
+    transform: scale(1.07) translate3d(-0.8%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.01) translate3d(0.6%, 0.4%, 0);
+  }
+}
+
+@keyframes heroKenBurns1 {
+  0% {
+    transform: scale(1.01) translate3d(0.6%, 0.3%, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-0.8%, -0.4%, 0);
+  }
+}
+
+@keyframes heroKenBurns2 {
+  0% {
+    transform: scale(1.06) translate3d(0.4%, -0.7%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(-0.5%, 0.5%, 0);
+  }
+}
+
+@keyframes heroKenBurns3 {
+  0% {
+    transform: scale(1.01) translate3d(-0.6%, 0.5%, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(0.5%, -0.4%, 0);
+  }
+}
+
+@keyframes heroRingProgress {
+  from {
+    stroke-dashoffset: 106.814;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-kb-0 {
+  animation-name: heroKenBurns0;
+}
+
+.hero-kb-1 {
+  animation-name: heroKenBurns1;
+}
+
+.hero-kb-2 {
+  animation-name: heroKenBurns2;
+}
+
+.hero-kb-3 {
+  animation-name: heroKenBurns3;
+}
+
+.hero-kb-motion {
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-direction: alternate;
+  animation-iteration-count: infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.hero-ring-progress {
+  animation-name: heroRingProgress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 /* Vertical rotated left-edge social strip (Novo signature) */
 .writing-vertical-rl {
   writing-mode: vertical-rl;
@@ -84,6 +162,8 @@
     scroll-behavior: auto;
   }
   .animate-slow-breathe,
+  .hero-kb-motion,
+  .hero-ring-progress,
   .smart-img-loading {
     animation: none;
   }

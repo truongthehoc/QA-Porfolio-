@@ -107,6 +107,14 @@ export function injectPortfolioHtml(
       )
     }
 
+    const secondHero = heroPhotos[1] ?? state.photos[1]
+    if (isPreloadableUrl(secondHero?.src) && !preloaded.has(secondHero.src)) {
+      preloaded.add(secondHero.src)
+      headLines.push(
+        `    <link rel="preload" as="image" href="${escapeHtml(secondHero.src)}" />`
+      )
+    }
+
     const portraitSrc = state.about?.portraitSrc
     if (isPreloadableUrl(portraitSrc) && !preloaded.has(portraitSrc)) {
       preloaded.add(portraitSrc)

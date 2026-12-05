@@ -191,7 +191,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(() => {
     const hasBoot = Boolean(getInitialBootState())
     if (!hasBoot) return true
-    return isAdminPathNow() || Boolean(getAuthToken())
+    return isAdminPathNow()
   })
   const [hasLoadedFromServer, setHasLoadedFromServer] = useState<boolean>(() =>
     Boolean(getInitialBootState())
