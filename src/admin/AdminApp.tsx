@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Eraser,
   FolderOpen,
@@ -21,6 +22,7 @@ import { DashboardSection } from './sections/DashboardSection'
 import { BannerSection } from './sections/BannerSection'
 import { WorksSection } from './sections/WorksSection'
 import { CategoriesSection } from './sections/CategoriesSection'
+import { EquipmentSection } from './sections/EquipmentSection'
 import { AboutBrandSection } from './sections/AboutBrandSection'
 import { UsersSection } from './sections/UsersSection'
 import { SystemBackupSection } from './sections/SystemBackupSection'
@@ -78,6 +80,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Thể loại ảnh',
         subtitle: 'Thêm mới, chỉnh sửa tên song ngữ hoặc ẩn/hiện các danh mục ảnh.',
         icon: FolderOpen,
+      },
+      {
+        id: 'equipment',
+        label: 'Danh mục Thiết bị',
+        subtitle: 'Quản lý danh sách Máy ảnh và Ống kính (Lens) để chọn nhanh khi thêm tác phẩm.',
+        icon: Camera,
       },
     ],
   },
@@ -396,8 +404,11 @@ export function AdminApp({ onBackToSite }: AdminAppProps) {
             <DashboardSection onNavigateTab={setActiveTab} />
           )}
           {activeTab === 'banner' && <BannerSection onNotify={notify} />}
-          {activeTab === 'works' && <WorksSection onNotify={notify} />}
+          {activeTab === 'works' && (
+            <WorksSection onNotify={notify} onNavigateTab={setActiveTab} />
+          )}
           {activeTab === 'categories' && <CategoriesSection onNotify={notify} />}
+          {activeTab === 'equipment' && <EquipmentSection onNotify={notify} />}
           {activeTab === 'about' && <AboutBrandSection onNotify={notify} />}
           {activeTab === 'users' && <UsersSection onNotify={notify} />}
           {activeTab === 'system' && <SystemBackupSection onNotify={notify} />}

@@ -27,13 +27,18 @@ import {
   writeUploadFromDataUrl,
 } from './mediaDir'
 import { injectPortfolioHtml, parseLangCookie } from './htmlInjector'
-import { createDefaultState, getTodayDateStr } from '../src/services/portfolioStore'
+import {
+  createDefaultState,
+  extractEquipmentFromPhotos,
+  getTodayDateStr,
+} from '../src/services/portfolioStore'
 import type {
   AboutConfig,
   AdminRole,
   AdminUser,
   BrandConfig,
   CategoryItem,
+  EquipmentType,
   PortfolioState,
   SystemSettings,
 } from '../src/types/cms'
@@ -833,6 +838,139 @@ app.delete(
 )
 
 // ============================================================================
+// Admin Mutations — Equipment Catalog (Cameras & Lenses)
+// ============================================================================
+app.post('/api/admin/equipment', requireAdmin, async (req: AuthedRequest, res) => {
+  try {
+    const conn = await ensureDb()
+    const rawType = req.body?.type
+    const type: EquipmentType = rawType === 'lens' ? 'lens' : 'camera'
+    const name = String(req.body?.name ?? '').trim()
+    const typeLabel = type === 'lens' ? 'Ống kính' : 'Máy ảnh'
+
+    if (!name) {
+      res.status(400).json({ ok: false, message: `Vui lòng nhập tên ${typeLabel.toLowerCase()}.` })
+      return
+    }
+
+    const [dupRows] = await conn.query<RowDataPacket[]>(
+      'SELECT id FROM equipment WHERE type = ? AND LOWER(name) = LOWER(?) LIMIT 1',
+      [type, name]
+    )
+    if (dupRows.length > 0) {
+      res.status(400).json({
+        ok: false,
+        message: `${typeLabel} "${name}" đã tồn tại trong danh mục.`,
+      })
+      return
+    }
+
+    const [[maxRow]] = await conn.query<RowDataPacket[]>(
+      'SELECT COALESCE(MAX(sort_order), -1) AS maxOrder FROM equipment WHERE type = ?',
+      [type]
+    )
+    const nextOrder = Number(maxRow?.maxOrder ?? -1) + 1
+    const id =
+      typeof req.body?.id === 'string' && req.body.id.trim()
+        ? req.body.id.trim()
+        : `eq-${type === 'lens' ? 'lens' : 'cam'}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`
+
+    await conn.query(
+      'INSERT INTO equipment (id, type, name, sort_order) VALUES (?, ?, ?, ?)',
+      [id, type, name, nextOrder]
+    )
+    await addActivityLog(
+      conn,
+      req.adminUser!.name,
+      `Thêm ${typeLabel.toLowerCase()} "${name}" vào danh mục thiết bị`,
+      'equipment'
+    )
+    const state = await loadFullPortfolioState(conn, true)
+    res.json({ ok: true, state })
+  } catch (err) {
+    sendDbError(res, err)
+  }
+})
+
+app.put('/api/admin/equipment/:id', requireAdmin, async (req: AuthedRequest, res) => {
+  try {
+    const conn = await ensureDb()
+    const id = req.params.id
+    const name = String(req.body?.name ?? '').trim()
+
+    const [[existing]] = await conn.query<RowDataPacket[]>(
+      'SELECT * FROM equipment WHERE id = ?',
+      [id]
+    )
+    if (!existing) {
+      res.status(404).json({ ok: false, message: 'Không tìm thấy thiết bị.' })
+      return
+    }
+
+    const type: EquipmentType = existing.type === 'lens' ? 'lens' : 'camera'
+    const typeLabel = type === 'lens' ? 'Ống kính' : 'Máy ảnh'
+
+    if (!name) {
+      res.status(400).json({ ok: false, message: `Vui lòng nhập tên ${typeLabel.toLowerCase()}.` })
+      return
+    }
+
+    const [dupRows] = await conn.query<RowDataPacket[]>(
+      'SELECT id FROM equipment WHERE type = ? AND LOWER(name) = LOWER(?) AND id <> ? LIMIT 1',
+      [type, name, id]
+    )
+    if (dupRows.length > 0) {
+      res.status(400).json({
+        ok: false,
+        message: `${typeLabel} "${name}" đã tồn tại trong danh mục.`,
+      })
+      return
+    }
+
+    await conn.query('UPDATE equipment SET name = ? WHERE id = ?', [name, id])
+    await addActivityLog(
+      conn,
+      req.adminUser!.name,
+      `Cập nhật ${typeLabel.toLowerCase()} "${existing.name}" → "${name}"`,
+      'equipment'
+    )
+    const state = await loadFullPortfolioState(conn, true)
+    res.json({ ok: true, state })
+  } catch (err) {
+    sendDbError(res, err)
+  }
+})
+
+app.delete(
+  '/api/admin/equipment/:id',
+  requireAdmin,
+  async (req: AuthedRequest, res) => {
+    try {
+      const conn = await ensureDb()
+      const id = req.params.id
+      const [[existing]] = await conn.query<RowDataPacket[]>(
+        'SELECT type, name FROM equipment WHERE id = ?',
+        [id]
+      )
+      if (existing) {
+        const typeLabel = existing.type === 'lens' ? 'ống kính' : 'máy ảnh'
+        await conn.query('DELETE FROM equipment WHERE id = ?', [id])
+        await addActivityLog(
+          conn,
+          req.adminUser!.name,
+          `Xóa ${typeLabel} "${existing.name}" khỏi danh mục thiết bị`,
+          'equipment'
+        )
+      }
+      const state = await loadFullPortfolioState(conn, true)
+      res.json({ ok: true, state })
+    } catch (err) {
+      sendDbError(res, err)
+    }
+  }
+)
+
+// ============================================================================
 // Admin Mutations — Brand, About, Settings
 // ============================================================================
 app.put('/api/admin/brand', requireAdmin, async (req: AuthedRequest, res) => {
@@ -1164,6 +1302,9 @@ app.post('/api/admin/restore', requireAdmin, async (req: AuthedRequest, res) => 
       ...payload,
       brand: { ...fallback.brand, ...payload.brand },
       about: { ...fallback.about, ...payload.about },
+      equipment: Array.isArray(payload.equipment)
+        ? payload.equipment
+        : extractEquipmentFromPhotos(payload.photos),
       settings: { ...fallback.settings, ...payload.settings, storageDriver: 'mysql' },
       analytics: { ...fallback.analytics, ...payload.analytics },
     }

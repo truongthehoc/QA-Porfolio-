@@ -66,6 +66,14 @@ CREATE TABLE IF NOT EXISTS `categories` (
   `sort_order` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `equipment` (
+  `id` VARCHAR(64) NOT NULL PRIMARY KEY,
+  `type` VARCHAR(16) NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  INDEX `idx_equipment_type` (`type`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `photos` (
   `id` VARCHAR(64) NOT NULL PRIMARY KEY,
   `title_vi` VARCHAR(255) NOT NULL,

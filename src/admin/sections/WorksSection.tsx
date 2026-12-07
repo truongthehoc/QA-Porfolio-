@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import type { PhotoAspect, PhotoItem } from '../../data/portfolio'
+import type { AdminTabId, EquipmentType } from '../../types/cms'
 import { usePortfolio } from '../../context/PortfolioContext'
 import {
   formatBytes,
@@ -29,6 +30,7 @@ import { SmartImage } from '../../components/SmartImage'
 
 interface WorksSectionProps {
   onNotify: (msg: string) => void
+  onNavigateTab?: (tab: AdminTabId) => void
 }
 
 const ASPECT_LABELS: Record<PhotoAspect, string> = {
@@ -58,7 +60,12 @@ function buildPaginationItems(
   return items
 }
 
-function createEmptyPhotoDraft(defaultCategory: string): PhotoItem {
+function createEmptyPhotoDraft(
+  defaultCategory: string,
+  defaultLocation: { vi: string; en: string },
+  defaultCamera: string,
+  defaultLens: string
+): PhotoItem {
   return {
     id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: { vi: '', en: '' },
@@ -66,9 +73,12 @@ function createEmptyPhotoDraft(defaultCategory: string): PhotoItem {
     src: '',
     aspect: 'portrait',
     year: String(new Date().getFullYear()),
-    location: { vi: 'Hà Nội', en: 'Hanoi' },
-    camera: 'Sony A7R V',
-    lens: 'FE 50mm f/1.2 GM',
+    location: {
+      vi: defaultLocation.vi,
+      en: defaultLocation.en,
+    },
+    camera: defaultCamera,
+    lens: defaultLens,
     settings: '50mm, f/1.8, 1/500s, ISO 100',
     story: {
       vi: 'Khoảnh khắc ánh sáng tự nhiên được lưu giữ nguyên bản.',
@@ -78,9 +88,15 @@ function createEmptyPhotoDraft(defaultCategory: string): PhotoItem {
   }
 }
 
-export function WorksSection({ onNotify }: WorksSectionProps) {
-  const { state, addPhoto, updatePhoto, deletePhoto, movePhoto } =
-    usePortfolio()
+export function WorksSection({ onNotify, onNavigateTab }: WorksSectionProps) {
+  const {
+    state,
+    addPhoto,
+    updatePhoto,
+    deletePhoto,
+    movePhoto,
+    addEquipment,
+  } = usePortfolio()
 
   const [filterCat, setFilterCat] = useState<string>('all')
   const [onlyBanner, setOnlyBanner] = useState(false)
@@ -96,9 +112,20 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
 
   // Batch upload state inside drawer
   const [batchCategory, setBatchCategory] = useState<string>('')
+  const [batchCamera, setBatchCamera] = useState<string>('')
+  const [batchLens, setBatchLens] = useState<string>('')
+  const [batchLocation, setBatchLocation] = useState<{ vi: string; en: string }>(
+    { vi: '', en: '' }
+  )
   const [batchFeatured, setBatchFeatured] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+
+  // Quick-add equipment inline inside drawer
+  const [quickAddType, setQuickAddType] = useState<EquipmentType | null>(null)
+  const [quickAddName, setQuickAddName] = useState('')
+  const [quickAddError, setQuickAddError] = useState<string | null>(null)
+  const [isSavingEquipment, setIsSavingEquipment] = useState(false)
 
   // Delete confirmation dialog
   const [deleteTarget, setDeleteTarget] = useState<PhotoItem | null>(null)
@@ -109,6 +136,24 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
   const selectableCategories = useMemo(
     () => state.categories.filter((c) => !c.isSystem),
     [state.categories]
+  )
+
+  const cameraOptions = useMemo(
+    () => (state.equipment ?? []).filter((e) => e.type === 'camera'),
+    [state.equipment]
+  )
+
+  const lensOptions = useMemo(
+    () => (state.equipment ?? []).filter((e) => e.type === 'lens'),
+    [state.equipment]
+  )
+
+  const defaultBrandLocation = useMemo(
+    () => ({
+      vi: state.brand.location.vi.trim(),
+      en: state.brand.location.en.trim(),
+    }),
+    [state.brand.location.vi, state.brand.location.en]
   )
 
   const bannerCount = useMemo(
@@ -170,11 +215,26 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
     filterCat !== 'all' ? filterCat : selectableCategories[0]?.id ?? 'portrait'
 
   const openCreateDrawer = () => {
+    const defaultCamera = cameraOptions[0]?.name ?? ''
+    const defaultLens = lensOptions[0]?.name ?? ''
     setDrawerMode('create')
     setCreateTab('single')
-    setDraftPhoto(createEmptyPhotoDraft(defaultCatId))
+    setDraftPhoto(
+      createEmptyPhotoDraft(
+        defaultCatId,
+        defaultBrandLocation,
+        defaultCamera,
+        defaultLens
+      )
+    )
     setBatchCategory(defaultCatId)
+    setBatchCamera(defaultCamera)
+    setBatchLens(defaultLens)
+    setBatchLocation({ ...defaultBrandLocation })
     setBatchFeatured(false)
+    setQuickAddType(null)
+    setQuickAddName('')
+    setQuickAddError(null)
     setDrawerError(null)
   }
 
@@ -186,6 +246,9 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
       location: { ...photo.location },
       story: { ...photo.story },
     })
+    setQuickAddType(null)
+    setQuickAddName('')
+    setQuickAddError(null)
     setDrawerError(null)
   }
 
@@ -193,7 +256,53 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
     setDrawerMode(null)
     setDraftPhoto(null)
     setDrawerError(null)
+    setQuickAddType(null)
+    setQuickAddName('')
+    setQuickAddError(null)
     setIsDragging(false)
+  }
+
+  const handleQuickAddEquipment = async (
+    type: EquipmentType,
+    target: 'single' | 'batch'
+  ) => {
+    const trimmed = quickAddName.trim()
+    if (!trimmed) {
+      setQuickAddError(
+        `Vui lòng nhập tên ${type === 'lens' ? 'ống kính' : 'máy ảnh'}.`
+      )
+      return
+    }
+    setIsSavingEquipment(true)
+    setQuickAddError(null)
+    try {
+      const res = await addEquipment({ type, name: trimmed })
+      if (!res.ok) {
+        setQuickAddError(res.message || 'Không thể thêm thiết bị.')
+        return
+      }
+      if (target === 'single') {
+        setDraftPhoto((prev) =>
+          prev
+            ? {
+                ...prev,
+                camera: type === 'camera' ? trimmed : prev.camera,
+                lens: type === 'lens' ? trimmed : prev.lens,
+              }
+            : prev
+        )
+      } else {
+        if (type === 'camera') setBatchCamera(trimmed)
+        else setBatchLens(trimmed)
+      }
+      setQuickAddType(null)
+      setQuickAddName('')
+      onNotify(
+        `Đã thêm ${type === 'lens' ? 'ống kính' : 'máy ảnh'} "${trimmed}" vào danh mục`
+      )
+    } finally {
+      setIsSavingEquipment(false)
+    }
   }
 
   const handleSingleImageUpload = async (files: FileList | null) => {
@@ -266,9 +375,12 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
           imageMeta: processed.meta,
           aspect: processed.aspect,
           year: String(new Date().getFullYear()),
-          location: { vi: 'Hà Nội', en: 'Hanoi' },
-          camera: 'Sony A7R V',
-          lens: 'FE 50mm f/1.2 GM',
+          location: {
+            vi: batchLocation.vi.trim() || defaultBrandLocation.vi,
+            en: batchLocation.en.trim() || defaultBrandLocation.en,
+          },
+          camera: batchCamera,
+          lens: batchLens,
           settings: '50mm, f/1.8, 1/500s, ISO 100',
           story: {
             vi: 'Khoảnh khắc ánh sáng tự nhiên được lưu giữ nguyên bản.',
@@ -583,10 +695,11 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                     </span>
                     <div className="min-w-0 text-right lg:text-left">
                       <p className="truncate text-[12.5px] font-medium text-[#333330]">
-                        {photo.location.vi}
+                        {photo.location.vi || photo.location.en || '—'}
                       </p>
                       <p className="mt-0.5 truncate text-[11.5px] font-light text-[#777772]">
-                        {photo.camera} · {photo.lens}
+                        {[photo.camera, photo.lens].filter(Boolean).join(' · ') ||
+                          'Chưa chọn thiết bị'}
                       </p>
                     </div>
                   </div>
@@ -799,6 +912,9 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                   onClick={() => {
                     setCreateTab('single')
                     setDrawerError(null)
+                    setQuickAddType(null)
+                    setQuickAddName('')
+                    setQuickAddError(null)
                   }}
                   className={`inline-flex items-center justify-center gap-2 py-2 text-[12px] font-semibold transition-colors cursor-pointer ${
                     createTab === 'single'
@@ -814,6 +930,9 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                   onClick={() => {
                     setCreateTab('batch')
                     setDrawerError(null)
+                    setQuickAddType(null)
+                    setQuickAddName('')
+                    setQuickAddError(null)
                   }}
                   className={`inline-flex items-center justify-center gap-2 py-2 text-[12px] font-semibold transition-colors cursor-pointer ${
                     createTab === 'batch'
@@ -852,6 +971,182 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  {/* Batch Equipment Selection */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                          Máy ảnh
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickAddType(
+                              quickAddType === 'camera' ? null : 'camera'
+                            )
+                            setQuickAddName('')
+                            setQuickAddError(null)
+                          }}
+                          className="text-[10.5px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                        >
+                          + Thêm nhanh
+                        </button>
+                      </div>
+                      <select
+                        value={batchCamera}
+                        onChange={(e) => setBatchCamera(e.target.value)}
+                        className="mt-1.5 h-[40px] w-full border border-[#E2E2DC] bg-white px-3 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                      >
+                        <option value="">-- Chọn máy ảnh --</option>
+                        {cameraOptions.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                          Ống kính (Lens)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickAddType(
+                              quickAddType === 'lens' ? null : 'lens'
+                            )
+                            setQuickAddName('')
+                            setQuickAddError(null)
+                          }}
+                          className="text-[10.5px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                        >
+                          + Thêm nhanh
+                        </button>
+                      </div>
+                      <select
+                        value={batchLens}
+                        onChange={(e) => setBatchLens(e.target.value)}
+                        className="mt-1.5 h-[40px] w-full border border-[#E2E2DC] bg-white px-3 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                      >
+                        <option value="">-- Chọn ống kính --</option>
+                        {lensOptions.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {quickAddType && (
+                    <div className="border border-[#C48F56]/40 bg-[#FCF9F4] p-3">
+                      <p className="text-[11px] font-semibold text-[#78551D] uppercase">
+                        Thêm nhanh{' '}
+                        {quickAddType === 'lens' ? 'ống kính (Lens)' : 'máy ảnh'}{' '}
+                        vào danh mục
+                      </p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          value={quickAddName}
+                          onChange={(e) => {
+                            setQuickAddName(e.target.value)
+                            if (quickAddError) setQuickAddError(null)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              void handleQuickAddEquipment(
+                                quickAddType,
+                                'batch'
+                              )
+                            }
+                          }}
+                          placeholder={
+                            quickAddType === 'lens'
+                              ? 'Ví dụ: FE 35mm f/1.4 GM'
+                              : 'Ví dụ: Sony A7R V'
+                          }
+                          className="min-w-0 flex-1 border border-[#E2E2DC] bg-white px-3 py-1.5 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={isSavingEquipment}
+                          onClick={() =>
+                            void handleQuickAddEquipment(quickAddType, 'batch')
+                          }
+                          className="bg-[#966D29] px-3 py-1.5 text-[11px] font-semibold text-white uppercase hover:bg-[#78551D] disabled:opacity-50 cursor-pointer"
+                        >
+                          Lưu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickAddType(null)
+                            setQuickAddName('')
+                            setQuickAddError(null)
+                          }}
+                          className="border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[11px] text-[#555552] hover:border-[#111111] cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                      {quickAddError && (
+                        <p className="mt-1.5 text-[11.5px] text-[#B83B3B]">
+                          {quickAddError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Batch Location (Default from About & Brand) */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                        Địa điểm mặc định (từ About & Thương hiệu)
+                      </span>
+                      {(batchLocation.vi !== defaultBrandLocation.vi ||
+                        batchLocation.en !== defaultBrandLocation.en) &&
+                        (defaultBrandLocation.vi ||
+                          defaultBrandLocation.en) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBatchLocation({ ...defaultBrandLocation })
+                            }
+                            className="text-[10.5px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                          >
+                            Khôi phục mặc định
+                          </button>
+                        )}
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <input
+                        value={batchLocation.vi}
+                        onChange={(e) =>
+                          setBatchLocation((prev) => ({
+                            ...prev,
+                            vi: e.target.value,
+                          }))
+                        }
+                        placeholder="Địa điểm (VIE)"
+                        className="w-full border border-[#E2E2DC] bg-white px-3 py-2 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                      />
+                      <input
+                        value={batchLocation.en}
+                        onChange={(e) =>
+                          setBatchLocation((prev) => ({
+                            ...prev,
+                            en: e.target.value,
+                          }))
+                        }
+                        placeholder="Location (ENG)"
+                        className="w-full border border-[#E2E2DC] bg-white px-3 py-2 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   <label className="flex items-center justify-between border border-[#EAEAE6] bg-[#FAFAFA] px-4 py-3 cursor-pointer">
@@ -1105,74 +1400,250 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                   </div>
 
                   {/* Bilingual Location */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
-                        Địa điểm (VIE)
-                      </label>
-                      <input
-                        value={draftPhoto.location.vi}
-                        onChange={(e) =>
-                          setDraftPhoto({
-                            ...draftPhoto,
-                            location: {
-                              ...draftPhoto.location,
-                              vi: e.target.value,
-                            },
-                          })
-                        }
-                        className="mt-1.5 w-full border border-[#E2E2DC] px-3.5 py-2 text-[13px] focus:border-[#C48F56] focus:outline-none"
-                      />
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#777772]">
+                        Mặc định lấy theo Khu vực tại About & Thương hiệu
+                      </span>
+                      {(draftPhoto.location.vi !== defaultBrandLocation.vi ||
+                        draftPhoto.location.en !== defaultBrandLocation.en) &&
+                        (defaultBrandLocation.vi ||
+                          defaultBrandLocation.en) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraftPhoto({
+                                ...draftPhoto,
+                                location: { ...defaultBrandLocation },
+                              })
+                            }
+                            className="text-[11px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                          >
+                            Dùng khu vực mặc định
+                          </button>
+                        )}
                     </div>
-                    <div>
-                      <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
-                        Location (ENG)
-                      </label>
-                      <input
-                        value={draftPhoto.location.en}
-                        onChange={(e) =>
-                          setDraftPhoto({
-                            ...draftPhoto,
-                            location: {
-                              ...draftPhoto.location,
-                              en: e.target.value,
-                            },
-                          })
-                        }
-                        className="mt-1.5 w-full border border-[#E2E2DC] px-3.5 py-2 text-[13px] focus:border-[#C48F56] focus:outline-none"
-                      />
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                          Địa điểm (VIE)
+                        </label>
+                        <input
+                          value={draftPhoto.location.vi}
+                          onChange={(e) =>
+                            setDraftPhoto({
+                              ...draftPhoto,
+                              location: {
+                                ...draftPhoto.location,
+                                vi: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder={defaultBrandLocation.vi || 'Ví dụ: Hà Nội'}
+                          className="mt-1.5 w-full border border-[#E2E2DC] px-3.5 py-2 text-[13px] focus:border-[#C48F56] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                          Location (ENG)
+                        </label>
+                        <input
+                          value={draftPhoto.location.en}
+                          onChange={(e) =>
+                            setDraftPhoto({
+                              ...draftPhoto,
+                              location: {
+                                ...draftPhoto.location,
+                                en: e.target.value,
+                              },
+                            })
+                          }
+                          placeholder={defaultBrandLocation.en || 'e.g. Hanoi'}
+                          className="mt-1.5 w-full border border-[#E2E2DC] px-3.5 py-2 text-[13px] focus:border-[#C48F56] focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* EXIF Metadata */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
-                        Máy ảnh
-                      </label>
-                      <input
-                        value={draftPhoto.camera}
-                        onChange={(e) =>
-                          setDraftPhoto({
-                            ...draftPhoto,
-                            camera: e.target.value,
-                          })
-                        }
-                        className="mt-1.5 w-full border border-[#E2E2DC] px-3 py-2 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
-                      />
+                  {/* EXIF Metadata (Equipment selected from catalog) */}
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                            Máy ảnh
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickAddType(
+                                quickAddType === 'camera' ? null : 'camera'
+                              )
+                              setQuickAddName('')
+                              setQuickAddError(null)
+                            }}
+                            className="text-[10.5px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                          >
+                            + Thêm nhanh
+                          </button>
+                        </div>
+                        <select
+                          value={draftPhoto.camera}
+                          onChange={(e) =>
+                            setDraftPhoto({
+                              ...draftPhoto,
+                              camera: e.target.value,
+                            })
+                          }
+                          className="mt-1.5 h-[40px] w-full border border-[#E2E2DC] bg-white px-3 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                        >
+                          <option value="">-- Chọn máy ảnh --</option>
+                          {draftPhoto.camera &&
+                            !cameraOptions.some(
+                              (c) => c.name === draftPhoto.camera
+                            ) && (
+                              <option value={draftPhoto.camera}>
+                                {draftPhoto.camera} (khác)
+                              </option>
+                            )}
+                          {cameraOptions.map((item) => (
+                            <option key={item.id} value={item.name}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
+                            Ống kính (Lens)
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickAddType(
+                                quickAddType === 'lens' ? null : 'lens'
+                              )
+                              setQuickAddName('')
+                              setQuickAddError(null)
+                            }}
+                            className="text-[10.5px] font-semibold text-[#966D29] hover:underline cursor-pointer"
+                          >
+                            + Thêm nhanh
+                          </button>
+                        </div>
+                        <select
+                          value={draftPhoto.lens}
+                          onChange={(e) =>
+                            setDraftPhoto({
+                              ...draftPhoto,
+                              lens: e.target.value,
+                            })
+                          }
+                          className="mt-1.5 h-[40px] w-full border border-[#E2E2DC] bg-white px-3 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                        >
+                          <option value="">-- Chọn ống kính --</option>
+                          {draftPhoto.lens &&
+                            !lensOptions.some(
+                              (l) => l.name === draftPhoto.lens
+                            ) && (
+                              <option value={draftPhoto.lens}>
+                                {draftPhoto.lens} (khác)
+                              </option>
+                            )}
+                          {lensOptions.map((item) => (
+                            <option key={item.id} value={item.name}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
-                        Ống kính
-                      </label>
-                      <input
-                        value={draftPhoto.lens}
-                        onChange={(e) =>
-                          setDraftPhoto({ ...draftPhoto, lens: e.target.value })
-                        }
-                        className="mt-1.5 w-full border border-[#E2E2DC] px-3 py-2 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
-                      />
-                    </div>
+
+                    {quickAddType && (
+                      <div className="border border-[#C48F56]/40 bg-[#FCF9F4] p-3">
+                        <p className="text-[11px] font-semibold text-[#78551D] uppercase">
+                          Thêm nhanh{' '}
+                          {quickAddType === 'lens'
+                            ? 'ống kính (Lens)'
+                            : 'máy ảnh'}{' '}
+                          vào danh mục
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <input
+                            value={quickAddName}
+                            onChange={(e) => {
+                              setQuickAddName(e.target.value)
+                              if (quickAddError) setQuickAddError(null)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                void handleQuickAddEquipment(
+                                  quickAddType,
+                                  'single'
+                                )
+                              }
+                            }}
+                            placeholder={
+                              quickAddType === 'lens'
+                                ? 'Ví dụ: FE 35mm f/1.4 GM'
+                                : 'Ví dụ: Sony A7R V'
+                            }
+                            className="min-w-0 flex-1 border border-[#E2E2DC] bg-white px-3 py-1.5 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={isSavingEquipment}
+                            onClick={() =>
+                              void handleQuickAddEquipment(
+                                quickAddType,
+                                'single'
+                              )
+                            }
+                            className="bg-[#966D29] px-3 py-1.5 text-[11px] font-semibold text-white uppercase hover:bg-[#78551D] disabled:opacity-50 cursor-pointer"
+                          >
+                            Lưu
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickAddType(null)
+                              setQuickAddName('')
+                              setQuickAddError(null)
+                            }}
+                            className="border border-[#E2E2DC] bg-white px-2.5 py-1.5 text-[11px] text-[#555552] hover:border-[#111111] cursor-pointer"
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                        {quickAddError && (
+                          <p className="mt-1.5 text-[11.5px] text-[#B83B3B]">
+                            {quickAddError}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {(cameraOptions.length === 0 ||
+                      lensOptions.length === 0) &&
+                      onNavigateTab && (
+                        <p className="text-[11.5px] font-light text-[#666662]">
+                          Danh mục thiết bị còn trống. Bạn có thể bấm{' '}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              closeDrawer()
+                              onNavigateTab('equipment')
+                            }}
+                            className="font-semibold text-[#966D29] hover:underline cursor-pointer"
+                          >
+                            Quản lý Danh mục Thiết bị
+                          </button>{' '}
+                          hoặc dùng nút "+ Thêm nhanh" ở trên.
+                        </p>
+                      )}
+
                     <div>
                       <label className="text-[11px] font-semibold tracking-[0.1em] text-[#555552] uppercase">
                         Thông số EXIF
@@ -1185,6 +1656,7 @@ export function WorksSection({ onNotify }: WorksSectionProps) {
                             settings: e.target.value,
                           })
                         }
+                        placeholder="Ví dụ: 50mm, f/1.8, 1/500s, ISO 100"
                         className="mt-1.5 w-full border border-[#E2E2DC] px-3 py-2 text-[12.5px] focus:border-[#C48F56] focus:outline-none"
                       />
                     </div>

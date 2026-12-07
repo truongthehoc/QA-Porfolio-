@@ -7,8 +7,33 @@ import {
 } from '../data/portfolio'
 import type {
   DailyVisitPoint,
+  EquipmentItem,
   PortfolioState,
 } from '../types/cms'
+
+export function extractEquipmentFromPhotos(
+  photos: { camera?: string; lens?: string }[]
+): EquipmentItem[] {
+  const items: EquipmentItem[] = []
+  const seenCameras = new Set<string>()
+  const seenLenses = new Set<string>()
+  let camIdx = 1
+  let lensIdx = 1
+
+  for (const p of photos) {
+    const cam = (p.camera ?? '').trim()
+    if (cam && !seenCameras.has(cam.toLowerCase())) {
+      seenCameras.add(cam.toLowerCase())
+      items.push({ id: `eq-cam-${camIdx++}`, type: 'camera', name: cam })
+    }
+    const lens = (p.lens ?? '').trim()
+    if (lens && !seenLenses.has(lens.toLowerCase())) {
+      seenLenses.add(lens.toLowerCase())
+      items.push({ id: `eq-lens-${lensIdx++}`, type: 'lens', name: lens })
+    }
+  }
+  return items
+}
 
 export const STORAGE_STATE_KEY = 'qa-portfolio-cms-state-v1'
 export const STORAGE_SESSION_KEY = 'qa-portfolio-admin-session-v1'
@@ -65,6 +90,7 @@ export function createEmptyState(): PortfolioState {
       stats: [],
     },
     categories: [],
+    equipment: [],
     photos: [],
     users: [],
     settings: {
@@ -133,6 +159,7 @@ export function createDefaultState(): PortfolioState {
       visible: true,
       isSystem: c.id === 'all',
     })),
+    equipment: extractEquipmentFromPhotos(PHOTOS),
     photos: PHOTOS.map((p) => ({
       ...p,
       title: { ...p.title },
@@ -222,6 +249,11 @@ export const portfolioRepository = {
           Array.isArray(parsed.categories) && parsed.categories.length > 0
             ? parsed.categories
             : fallback.categories,
+        equipment: Array.isArray(parsed.equipment)
+          ? parsed.equipment
+          : extractEquipmentFromPhotos(
+              Array.isArray(parsed.photos) ? parsed.photos : fallback.photos
+            ),
         photos: Array.isArray(parsed.photos) ? parsed.photos : fallback.photos,
         users:
           Array.isArray(parsed.users) && parsed.users.length > 0

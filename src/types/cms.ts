@@ -14,6 +14,14 @@ export interface CategoryItem {
   isSystem?: boolean
 }
 
+export type EquipmentType = 'camera' | 'lens'
+
+export interface EquipmentItem {
+  id: string
+  type: EquipmentType
+  name: string
+}
+
 export interface BrandConfig {
   name: string
   monogram: string
@@ -92,7 +100,15 @@ export interface ActivityLog {
   timestamp: string
   actor: string
   action: string
-  section: 'banner' | 'works' | 'categories' | 'about' | 'users' | 'system' | 'auth'
+  section:
+    | 'banner'
+    | 'works'
+    | 'categories'
+    | 'equipment'
+    | 'about'
+    | 'users'
+    | 'system'
+    | 'auth'
 }
 
 export interface PortfolioState {
@@ -101,6 +117,7 @@ export interface PortfolioState {
   brand: BrandConfig
   about: AboutConfig
   categories: CategoryItem[]
+  equipment: EquipmentItem[]
   photos: PhotoItem[]
   users: AdminUser[]
   settings: SystemSettings
@@ -113,6 +130,7 @@ export type AdminTabId =
   | 'banner'
   | 'works'
   | 'categories'
+  | 'equipment'
   | 'about'
   | 'users'
   | 'system'

@@ -1,6 +1,10 @@
 import crypto from 'node:crypto'
 import mysql, { type Pool, type RowDataPacket } from 'mysql2/promise'
-import { createDefaultState, createEmptyState } from '../src/services/portfolioStore'
+import {
+  createDefaultState,
+  createEmptyState,
+  extractEquipmentFromPhotos,
+} from '../src/services/portfolioStore'
 import type {
   AboutConfig,
   ActivityLog,
@@ -8,6 +12,8 @@ import type {
   AdminUser,
   BrandConfig,
   CategoryItem,
+  EquipmentItem,
+  EquipmentType,
   PortfolioState,
   SystemSettings,
 } from '../src/types/cms'
@@ -225,6 +231,25 @@ async function createTables(conn: Pool): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `)
 
+  // Check if equipment table already exists before creating (for one-time migration on existing DBs)
+  const [equipTableRows] = await conn.query<RowDataPacket[]>(
+    `SELECT TABLE_NAME
+     FROM INFORMATION_SCHEMA.TABLES
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'equipment'`
+  )
+  const equipmentTableExisted = equipTableRows.length > 0
+
+  await conn.query(`
+    CREATE TABLE IF NOT EXISTS \`equipment\` (
+      \`id\` VARCHAR(64) NOT NULL PRIMARY KEY,
+      \`type\` VARCHAR(16) NOT NULL,
+      \`name\` VARCHAR(160) NOT NULL,
+      \`sort_order\` INT NOT NULL DEFAULT 0,
+      INDEX \`idx_equipment_type\` (\`type\`, \`sort_order\`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `)
+
   // Safe idempotent migration for existing databases missing brand_config.favicon_src
   const [faviconColRows] = await conn.query<RowDataPacket[]>(
     `SELECT COLUMN_NAME
@@ -237,6 +262,28 @@ async function createTables(conn: Pool): Promise<void> {
     await conn.query(
       "ALTER TABLE `brand_config` ADD COLUMN `favicon_src` VARCHAR(512) NOT NULL DEFAULT '' AFTER `monogram`"
     )
+  }
+
+  // One-time migration: populate equipment catalog from existing photos when upgrading an existing DB
+  if (!equipmentTableExisted) {
+    const [existingPhotoGear] = await conn.query<RowDataPacket[]>(
+      'SELECT camera, lens FROM photos ORDER BY sort_order ASC, created_at DESC'
+    )
+    if (existingPhotoGear.length > 0) {
+      const migrated = extractEquipmentFromPhotos(
+        existingPhotoGear.map((r) => ({
+          camera: String(r.camera ?? ''),
+          lens: String(r.lens ?? ''),
+        }))
+      )
+      for (let i = 0; i < migrated.length; i++) {
+        const eq = migrated[i]
+        await conn.query(
+          'INSERT IGNORE INTO equipment (id, type, name, sort_order) VALUES (?, ?, ?, ?)',
+          [eq.id, eq.type, eq.name, i]
+        )
+      }
+    }
   }
 }
 
@@ -263,6 +310,7 @@ export async function seedFullState(
     await conn.query('DELETE FROM about_config')
     await conn.query('DELETE FROM system_settings')
     await conn.query('DELETE FROM categories')
+    await conn.query('DELETE FROM equipment')
     await conn.query('DELETE FROM photos')
     await conn.query('DELETE FROM analytics_meta')
     await conn.query('DELETE FROM analytics_daily')
@@ -368,6 +416,23 @@ export async function seedFullState(
           c.isSystem ? 1 : 0,
           i,
         ]
+      )
+    }
+  }
+
+  const [equipRows] = await conn.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS cnt FROM equipment'
+  )
+  if (Number(equipRows[0]?.cnt ?? 0) === 0) {
+    const seedEquipment =
+      Array.isArray(seed.equipment) && seed.equipment.length > 0
+        ? seed.equipment
+        : extractEquipmentFromPhotos(seed.photos)
+    for (let i = 0; i < seedEquipment.length; i++) {
+      const eq = seedEquipment[i]
+      await conn.query(
+        'INSERT INTO equipment (id, type, name, sort_order) VALUES (?, ?, ?, ?)',
+        [eq.id, eq.type, eq.name, i]
       )
     }
   }
@@ -572,6 +637,9 @@ export async function loadFullPortfolioState(
   const [catRows] = await conn.query<RowDataPacket[]>(
     'SELECT * FROM categories ORDER BY sort_order ASC, id ASC'
   )
+  const [equipRows] = await conn.query<RowDataPacket[]>(
+    'SELECT * FROM equipment ORDER BY sort_order ASC, id ASC'
+  )
   const [photoRows] = await conn.query<RowDataPacket[]>(
     'SELECT * FROM photos ORDER BY sort_order ASC, created_at DESC'
   )
@@ -685,6 +753,12 @@ export async function loadFullPortfolioState(
     isSystem: Boolean(c.is_system),
   }))
 
+  const equipment: EquipmentItem[] = equipRows.map((e) => ({
+    id: String(e.id),
+    type: (e.type === 'lens' ? 'lens' : 'camera') as EquipmentType,
+    name: String(e.name),
+  }))
+
   const photoViewsById: Record<string, number> = {}
   const photos: PhotoItem[] = photoRows.map((p) => {
     const id = String(p.id)
@@ -722,6 +796,7 @@ export async function loadFullPortfolioState(
     brand,
     about,
     categories,
+    equipment,
     photos,
     users,
     settings,

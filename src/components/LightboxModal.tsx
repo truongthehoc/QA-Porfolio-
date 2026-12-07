@@ -238,38 +238,48 @@ export function LightboxModal({
                   </p>
 
                   <dl className="mt-6 space-y-2.5 border-t border-[#E5E5E5] pt-5 text-[12.5px]">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#8E8E8E]">
-                        {UI_COPY.lightbox.location[lang]}
-                      </dt>
-                      <dd className="text-right font-medium text-[#111111]">
-                        {activePhoto.location[lang]}, {activePhoto.year}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#8E8E8E]">
-                        {UI_COPY.lightbox.camera[lang]}
-                      </dt>
-                      <dd className="text-right font-medium text-[#111111]">
-                        {activePhoto.camera}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#8E8E8E]">
-                        {UI_COPY.lightbox.lens[lang]}
-                      </dt>
-                      <dd className="text-right font-medium text-[#111111]">
-                        {activePhoto.lens}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#8E8E8E]">
-                        {UI_COPY.lightbox.settings[lang]}
-                      </dt>
-                      <dd className="text-right font-medium text-[#111111]">
-                        {activePhoto.settings}
-                      </dd>
-                    </div>
+                    {(activePhoto.location[lang] || activePhoto.year) && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#8E8E8E]">
+                          {UI_COPY.lightbox.location[lang]}
+                        </dt>
+                        <dd className="text-right font-medium text-[#111111]">
+                          {[activePhoto.location[lang], activePhoto.year]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </dd>
+                      </div>
+                    )}
+                    {activePhoto.camera && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#8E8E8E]">
+                          {UI_COPY.lightbox.camera[lang]}
+                        </dt>
+                        <dd className="text-right font-medium text-[#111111]">
+                          {activePhoto.camera}
+                        </dd>
+                      </div>
+                    )}
+                    {activePhoto.lens && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#8E8E8E]">
+                          {UI_COPY.lightbox.lens[lang]}
+                        </dt>
+                        <dd className="text-right font-medium text-[#111111]">
+                          {activePhoto.lens}
+                        </dd>
+                      </div>
+                    )}
+                    {activePhoto.settings && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#8E8E8E]">
+                          {UI_COPY.lightbox.settings[lang]}
+                        </dt>
+                        <dd className="text-right font-medium text-[#111111]">
+                          {activePhoto.settings}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 </motion.div>
               </AnimatePresence>

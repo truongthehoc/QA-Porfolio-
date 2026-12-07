@@ -6,6 +6,7 @@ import type {
   BrandConfig,
   CategoryItem,
   ClearMockDataOptions,
+  EquipmentType,
   PortfolioState,
   SystemSettings,
 } from '../types/cms'
@@ -203,6 +204,32 @@ export const apiClient = {
 
   deleteCategory(id: string): Promise<{ ok: boolean; state: PortfolioState }> {
     return apiFetch(`/api/admin/categories/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  addEquipment(item: {
+    type: EquipmentType
+    name: string
+  }): Promise<{ ok: boolean; state: PortfolioState }> {
+    return apiFetch('/api/admin/equipment', {
+      method: 'POST',
+      body: JSON.stringify(item),
+    })
+  },
+
+  updateEquipment(
+    id: string,
+    patch: { name: string }
+  ): Promise<{ ok: boolean; state: PortfolioState }> {
+    return apiFetch(`/api/admin/equipment/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteEquipment(id: string): Promise<{ ok: boolean; state: PortfolioState }> {
+    return apiFetch(`/api/admin/equipment/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     })
   },

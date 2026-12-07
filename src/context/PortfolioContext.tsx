@@ -24,6 +24,7 @@ import type {
   BrandConfig,
   CategoryItem,
   ClearMockDataOptions,
+  EquipmentType,
   PortfolioState,
   SystemSettings,
 } from '../types/cms'
@@ -53,6 +54,15 @@ interface PortfolioContextValue {
   addCategory: (category: CategoryItem) => void
   updateCategory: (id: string, patch: Partial<CategoryItem>) => void
   deleteCategory: (id: string) => void
+  addEquipment: (item: {
+    type: EquipmentType
+    name: string
+  }) => Promise<{ ok: boolean; message?: string }>
+  updateEquipment: (
+    id: string,
+    patch: { name: string }
+  ) => Promise<{ ok: boolean; message?: string }>
+  deleteEquipment: (id: string) => Promise<{ ok: boolean; message?: string }>
   updateBrand: (
     brand: BrandConfig,
     section?: ActivityLog['section']
@@ -91,7 +101,10 @@ function getInitialBootState(): PortfolioState | null {
     boot.brand &&
     Array.isArray(boot.photos)
   ) {
-    return boot
+    return {
+      ...boot,
+      equipment: Array.isArray(boot.equipment) ? boot.equipment : [],
+    }
   }
   return null
 }
@@ -420,6 +433,53 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     [runMutation]
   )
 
+  const runDetailedMutation = useCallback(
+    async (
+      task: () => Promise<{ ok: boolean; state: PortfolioState }>
+    ): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        const res = await task()
+        if (res.state) {
+          applyServerState(res.state)
+          setHasLoadedFromServer(true)
+        }
+        return { ok: true }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Không thể lưu thay đổi vào MySQL.'
+        if (msg.includes('Phiên đăng nhập')) {
+          setAuthToken(null)
+          setCurrentUser(null)
+        }
+        return { ok: false, message: msg }
+      }
+    },
+    [applyServerState]
+  )
+
+  const addEquipment = useCallback(
+    (item: { type: EquipmentType; name: string }) => {
+      return runDetailedMutation(() => apiClient.addEquipment(item))
+    },
+    [runDetailedMutation]
+  )
+
+  const updateEquipment = useCallback(
+    (id: string, patch: { name: string }) => {
+      return runDetailedMutation(() => apiClient.updateEquipment(id, patch))
+    },
+    [runDetailedMutation]
+  )
+
+  const deleteEquipment = useCallback(
+    (id: string) => {
+      return runDetailedMutation(() => apiClient.deleteEquipment(id))
+    },
+    [runDetailedMutation]
+  )
+
   const updateBrand = useCallback(
     (brand: BrandConfig, section: ActivityLog['section'] = 'system') => {
       const sanitizedBrand: BrandConfig = {
@@ -543,6 +603,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         addCategory,
         updateCategory,
         deleteCategory,
+        addEquipment,
+        updateEquipment,
+        deleteEquipment,
         updateBrand,
         updateAbout,
         addUser,
