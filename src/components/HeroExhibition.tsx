@@ -233,7 +233,7 @@ function HeroPhotoFrame({
         decoding="async"
         fetchPriority={isFirst ? 'high' : 'auto'}
         onLoad={() => markImageLoaded(resolvedSrc)}
-        className="block h-auto max-h-[min(calc(64vh-96px),460px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(68vh-112px),520px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+        className="block h-auto max-h-[min(calc(100dvh-244px),640px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(100dvh-256px),660px)] lg:max-h-[min(calc(100vh-280px),620px)]"
       />
 
       {/* Subtle Passing Specular Light Sheen After Entrance */}
@@ -411,7 +411,7 @@ export function HeroExhibition({
   return (
     <section
       id="trang-chu"
-      className="relative w-full overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[84px] pb-6 sm:pt-[92px] sm:pb-8 lg:flex lg:min-h-screen lg:max-h-[960px] lg:items-center lg:pt-[84px] lg:pb-8"
+      className="relative w-full overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[84px] pb-4 sm:pt-[90px] sm:pb-6 lg:flex lg:min-h-screen lg:max-h-[960px] lg:items-center lg:pt-[84px] lg:pb-8"
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => setIsPausedByHover(false)}
     >
@@ -450,7 +450,7 @@ export function HeroExhibition({
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           {/* Adaptive Frosted-Glass Exhibition Stage (Full Focus on Mobile, Right on Desktop) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
-            <div className="relative flex h-[64vh] min-h-[420px] max-h-[580px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[68vh] sm:max-h-[640px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
+            <div className="relative flex h-[calc(100dvh-152px)] min-h-[480px] max-h-[760px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[calc(100dvh-160px)] sm:max-h-[780px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
               {/* Crystalline Frosted Glass Backdrop (Retains Subtle Recognizable Details) */}
               {ambientBackdropUrl && (
                 <div
@@ -686,26 +686,26 @@ export function HeroExhibition({
       <div
         role="navigation"
         aria-label={UI_COPY.hero.slideTablist[lang]}
-        className="fixed bottom-3.5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-[330px] -translate-x-1/2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed bottom-2 left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-[300px] -translate-x-1/2 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="grid grid-cols-2 items-center gap-1 rounded-full border border-white/80 bg-white/84 p-1.5 shadow-[0_12px_36px_-8px_rgba(17,17,17,0.22),0_2px_10px_rgba(17,17,17,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] ring-1 ring-black/[0.06] backdrop-blur-xl">
+        <div className="grid grid-cols-2 items-center gap-1 rounded-full border border-white/80 bg-white/86 p-1 shadow-[0_10px_30px_-8px_rgba(17,17,17,0.20),0_2px_8px_rgba(17,17,17,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] ring-1 ring-black/[0.06] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => onSelectPhoto(current)}
-            className="flex flex-col items-center justify-center gap-0.5 rounded-full bg-[#111111] px-3 py-2 text-white transition-transform duration-200 active:scale-[0.96] cursor-pointer"
+            className="flex flex-col items-center justify-center gap-[2px] rounded-full bg-[#C48F56] px-3 py-1.5 text-white shadow-[0_4px_12px_rgba(196,143,86,0.35)] transition-all duration-200 hover:bg-[#B56B27] active:scale-[0.96] cursor-pointer"
           >
-            <Eye className="h-[18px] w-[18px]" strokeWidth={1.9} />
-            <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">
+            <Eye className="h-[15px] w-[15px]" strokeWidth={2} />
+            <span className="text-[9.5px] leading-tight font-semibold tracking-[0.05em] uppercase">
               {UI_COPY.hero.viewWork[lang]}
             </span>
           </button>
 
           <a
             href="#tac-pham"
-            className="flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[#222222] transition-all duration-200 hover:bg-black/[0.04] active:scale-[0.96]"
+            className="flex flex-col items-center justify-center gap-[2px] rounded-full px-3 py-1.5 text-[#2A2825] transition-all duration-200 hover:bg-[#C48F56]/10 active:scale-[0.96]"
           >
-            <Images className="h-[18px] w-[18px] text-[#B56B27]" strokeWidth={1.9} />
-            <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">
+            <Images className="h-[15px] w-[15px] text-[#B56B27]" strokeWidth={2} />
+            <span className="text-[9.5px] leading-tight font-semibold tracking-[0.05em] uppercase">
               {UI_COPY.hero.collection[lang]}
             </span>
           </a>
