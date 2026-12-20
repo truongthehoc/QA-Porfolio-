@@ -25,113 +25,129 @@ interface HeroExhibitionProps {
 const RING_RADIUS = 17
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
+const ENTER_EASE = [0.42, 0, 0.2, 1] as const
+const EXIT_EASE = [0.4, 0, 0.2, 1] as const
+
 const PHOTO_TRANSITIONS = [
-  // 0: Tan biến mờ sương (Mist Dissolve)
+  // 0: Tan biến mờ sương chậm rãi (Dreamy Mist Dissolve)
   {
     initial: {
       opacity: 0,
-      scale: 1.06,
-      filter: 'blur(22px) brightness(1.16) saturate(0.75)',
+      scale: 1.07,
+      filter: 'blur(24px) brightness(1.16) saturate(0.72)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       filter: 'blur(0px) brightness(1) saturate(1)',
+      transition: { duration: 1.4, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
       scale: 0.96,
-      filter: 'blur(20px) brightness(1.12) saturate(0.8)',
+      filter: 'blur(22px) brightness(1.12) saturate(0.75)',
+      transition: { duration: 1.15, ease: EXIT_EASE },
     },
   },
-  // 1: Lộ ảnh vòng sáng ống kính (Iris Aperture Reveal)
+  // 1: Vòng sáng ống kính mở dần (Slow Iris Aperture Reveal)
   {
     initial: {
-      opacity: 0.2,
+      opacity: 0,
       scale: 1.05,
-      clipPath: 'circle(12% at 50% 50%)',
-      filter: 'blur(6px)',
+      clipPath: 'circle(8% at 50% 50%)',
+      filter: 'blur(10px)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       clipPath: 'circle(85% at 50% 50%)',
       filter: 'blur(0px)',
+      transition: { duration: 1.45, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
       scale: 0.97,
-      clipPath: 'circle(24% at 50% 50%)',
-      filter: 'blur(10px)',
+      clipPath: 'circle(18% at 50% 50%)',
+      filter: 'blur(14px)',
+      transition: { duration: 1.15, ease: EXIT_EASE },
     },
   },
-  // 2: Màn lụa quét ngang (Horizontal Silk Wipe)
+  // 2: Màn lụa quét ngang êm ái (Slow Horizontal Silk Wipe)
   {
     initial: {
-      opacity: 0.15,
-      x: -18,
+      opacity: 0,
+      x: -24,
       scale: 1.02,
       clipPath: 'inset(0% 100% 0% 0% round 12px)',
+      filter: 'blur(6px)',
     },
     animate: {
       opacity: 1,
       x: 0,
       scale: 1,
       clipPath: 'inset(0% 0% 0% 0% round 12px)',
+      filter: 'blur(0px)',
+      transition: { duration: 1.4, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
-      x: 18,
+      x: 24,
       clipPath: 'inset(0% 0% 0% 100% round 12px)',
+      filter: 'blur(8px)',
+      transition: { duration: 1.15, ease: EXIT_EASE },
     },
   },
-  // 3: Phơi sáng dịu (Soft Film Exposure Dissolve)
+  // 3: Phơi sáng phim dịu (Cinematic Film Exposure Dissolve)
   {
     initial: {
       opacity: 0,
-      scale: 1.025,
-      filter: 'brightness(1.5) contrast(0.86) blur(10px)',
+      scale: 1.03,
+      filter: 'brightness(1.55) contrast(0.84) blur(14px)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       filter: 'brightness(1) contrast(1) blur(0px)',
+      transition: { duration: 1.45, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
-      scale: 0.99,
-      filter: 'brightness(1.4) blur(12px)',
+      scale: 0.985,
+      filter: 'brightness(1.42) blur(16px)',
+      transition: { duration: 1.2, ease: EXIT_EASE },
     },
   },
-  // 4: Màn mở dọc từ tâm (Vertical Split Curtain)
+  // 4: Màn mở dọc từ tâm (Slow Vertical Curtain Reveal)
   {
     initial: {
-      opacity: 0.15,
+      opacity: 0,
       scale: 1.04,
-      clipPath: 'inset(42% 0% 42% 0% round 12px)',
-      filter: 'blur(5px)',
+      clipPath: 'inset(46% 0% 46% 0% round 12px)',
+      filter: 'blur(8px)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       clipPath: 'inset(0% 0% 0% 0% round 12px)',
       filter: 'blur(0px)',
+      transition: { duration: 1.4, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
-      clipPath: 'inset(35% 0% 35% 0% round 12px)',
-      filter: 'blur(8px)',
+      clipPath: 'inset(38% 0% 38% 0% round 12px)',
+      filter: 'blur(12px)',
+      transition: { duration: 1.15, ease: EXIT_EASE },
     },
   },
-  // 5: Tan biến trôi chéo (Floating Drift Dissolve)
+  // 5: Tan biến trôi chéo nhẹ nhàng (Slow Floating Drift Dissolve)
   {
     initial: {
       opacity: 0,
-      x: 44,
+      x: 42,
       y: 16,
-      rotate: 1.6,
+      rotate: 1.4,
       scale: 0.93,
-      filter: 'blur(12px)',
+      filter: 'blur(14px)',
     },
     animate: {
       opacity: 1,
@@ -140,92 +156,84 @@ const PHOTO_TRANSITIONS = [
       rotate: 0,
       scale: 1,
       filter: 'blur(0px)',
+      transition: { duration: 1.45, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
-      x: -40,
+      x: -38,
       y: -12,
-      rotate: -1.4,
-      scale: 0.94,
-      filter: 'blur(12px)',
+      rotate: -1.2,
+      scale: 0.95,
+      filter: 'blur(14px)',
+      transition: { duration: 1.15, ease: EXIT_EASE },
     },
   },
-  // 6: Zoom chiều sâu mờ dần (Depth Bloom Dissolve)
+  // 6: Zoom chiều sâu tan biến (Slow Depth Bloom Dissolve)
   {
     initial: {
       opacity: 0,
-      scale: 0.87,
-      filter: 'blur(16px)',
+      scale: 0.88,
+      filter: 'blur(18px)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       filter: 'blur(0px)',
+      transition: { duration: 1.45, ease: ENTER_EASE },
     },
     exit: {
       opacity: 0,
       scale: 1.08,
-      filter: 'blur(16px)',
+      filter: 'blur(18px)',
+      transition: { duration: 1.2, ease: EXIT_EASE },
     },
   },
 ] as const
 
-function HeroFramedPhoto({
+function HeroPhotoFrame({
   photo,
   lang,
   isFirst,
-  transitionIndex,
   onSelectPhoto,
 }: {
   photo: PhotoItem
   lang: Language
   isFirst: boolean
-  transitionIndex: number
   onSelectPhoto: (photo: PhotoItem) => void
 }) {
   const resolvedSrc = useResolvedMediaUrl(photo.src)
-  const variant = PHOTO_TRANSITIONS[transitionIndex % PHOTO_TRANSITIONS.length]
 
   return (
-    <motion.div
-      key={photo.id}
-      initial={variant.initial}
-      animate={variant.animate}
-      exit={variant.exit}
-      transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
-      className="absolute inset-0 flex items-center justify-center p-4 sm:p-7 lg:p-9"
+    <button
+      type="button"
+      onClick={() => onSelectPhoto(photo)}
+      aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
+      className="group relative inline-flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl shadow-[0_24px_60px_-14px_rgba(17,17,17,0.34),0_4px_16px_rgba(17,17,17,0.10)] ring-1 ring-white/55 transition-shadow duration-500 hover:shadow-[0_30px_72px_-14px_rgba(17,17,17,0.40),0_8px_24px_rgba(17,17,17,0.14)] cursor-pointer"
     >
-      <button
-        type="button"
-        onClick={() => onSelectPhoto(photo)}
-        aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
-        className="group relative inline-flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl shadow-[0_24px_60px_-14px_rgba(17,17,17,0.34),0_4px_16px_rgba(17,17,17,0.10)] ring-1 ring-white/55 transition-shadow duration-500 hover:shadow-[0_30px_72px_-14px_rgba(17,17,17,0.40),0_8px_24px_rgba(17,17,17,0.14)] cursor-pointer"
+      <img
+        src={resolvedSrc || photo.blurDataUrl || ''}
+        alt={photo.title[lang]}
+        loading="eager"
+        decoding="async"
+        fetchPriority={isFirst ? 'high' : 'auto'}
+        onLoad={() => markImageLoaded(resolvedSrc)}
+        className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+      />
+
+      {/* Hairline soft inner glass highlight */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]"
+      />
+
+      {/* Subtle hover-only expand cue on the corner */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111111] opacity-0 shadow-md ring-1 ring-white/80 backdrop-blur-md transition-all duration-300 group-hover:opacity-100 sm:right-3.5 sm:bottom-3.5"
       >
-        <img
-          src={resolvedSrc || photo.blurDataUrl || ''}
-          alt={photo.title[lang]}
-          loading="eager"
-          decoding="async"
-          fetchPriority={isFirst ? 'high' : 'auto'}
-          onLoad={() => markImageLoaded(resolvedSrc)}
-          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
-        />
-
-        {/* Hairline soft inner glass highlight */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]"
-        />
-
-        {/* Subtle hover-only expand cue on the corner */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111111] opacity-0 shadow-md ring-1 ring-white/80 backdrop-blur-md transition-all duration-300 group-hover:opacity-100 sm:right-3.5 sm:bottom-3.5"
-        >
-          <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
-        </span>
-      </button>
-    </motion.div>
+        <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
+      </span>
+    </button>
   )
 }
 
@@ -432,7 +440,7 @@ export function HeroExhibition({
                       initial={{ opacity: 0, scale: 1.09 }}
                       animate={{ opacity: 0.94, scale: 1.04 }}
                       exit={{ opacity: 0, scale: 1.01 }}
-                      transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 1.4, ease: ENTER_EASE }}
                       className="absolute inset-0 h-full w-full object-cover blur-[2px] saturate-125 brightness-102"
                     />
                   </AnimatePresence>
@@ -444,17 +452,32 @@ export function HeroExhibition({
                 </div>
               )}
 
-              {/* Uncropped Natural-Aspect-Ratio Photograph with Simultaneous Cross-Dissolve */}
+              {/* Uncropped Natural-Aspect-Ratio Photograph with Direct AnimatePresence Motion Child */}
               <div className="relative z-10 min-h-0 flex-1 w-full">
-                <AnimatePresence initial={false}>
-                  <HeroFramedPhoto
+                <AnimatePresence initial={false} custom={cycleKey}>
+                  <motion.div
                     key={current.id}
-                    photo={current}
-                    lang={lang}
-                    isFirst={safeIndex === 0}
-                    transitionIndex={cycleKey}
-                    onSelectPhoto={onSelectPhoto}
-                  />
+                    custom={cycleKey}
+                    variants={{
+                      initial: (idx: number) =>
+                        PHOTO_TRANSITIONS[idx % PHOTO_TRANSITIONS.length].initial,
+                      animate: (idx: number) =>
+                        PHOTO_TRANSITIONS[idx % PHOTO_TRANSITIONS.length].animate,
+                      exit: (idx: number) =>
+                        PHOTO_TRANSITIONS[idx % PHOTO_TRANSITIONS.length].exit,
+                    }}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="absolute inset-0 flex items-center justify-center p-4 sm:p-7 lg:p-9"
+                  >
+                    <HeroPhotoFrame
+                      photo={current}
+                      lang={lang}
+                      isFirst={safeIndex === 0}
+                      onSelectPhoto={onSelectPhoto}
+                    />
+                  </motion.div>
                 </AnimatePresence>
               </div>
 
