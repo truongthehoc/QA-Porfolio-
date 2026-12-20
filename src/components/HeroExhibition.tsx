@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Images, Maximize2 } from 'lucide-react'
 import {
   UI_COPY,
   type Language,
@@ -233,7 +233,7 @@ function HeroPhotoFrame({
         decoding="async"
         fetchPriority={isFirst ? 'high' : 'auto'}
         onLoad={() => markImageLoaded(resolvedSrc)}
-        className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+        className="block h-auto max-h-[min(calc(64vh-96px),460px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(68vh-112px),520px)] lg:max-h-[min(calc(100vh-280px),620px)]"
       />
 
       {/* Subtle Passing Specular Light Sheen After Entrance */}
@@ -411,7 +411,7 @@ export function HeroExhibition({
   return (
     <section
       id="trang-chu"
-      className="relative w-full overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[88px] pb-10 sm:pt-[96px] sm:pb-12 lg:flex lg:min-h-screen lg:max-h-[960px] lg:items-center lg:pt-[84px] lg:pb-8"
+      className="relative w-full overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[84px] pb-6 sm:pt-[92px] sm:pb-8 lg:flex lg:min-h-screen lg:max-h-[960px] lg:items-center lg:pt-[84px] lg:pb-8"
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => setIsPausedByHover(false)}
     >
@@ -448,9 +448,9 @@ export function HeroExhibition({
       {/* Main Editorial Split Container */}
       <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-10 lg:px-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
-          {/* Adaptive Frosted-Glass Exhibition Stage (Top on Mobile, Right on Desktop) */}
+          {/* Adaptive Frosted-Glass Exhibition Stage (Full Focus on Mobile, Right on Desktop) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
-            <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
+            <div className="relative flex h-[64vh] min-h-[420px] max-h-[580px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[68vh] sm:max-h-[640px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
               {/* Crystalline Frosted Glass Backdrop (Retains Subtle Recognizable Details) */}
               {ambientBackdropUrl && (
                 <div
@@ -550,8 +550,8 @@ export function HeroExhibition({
             </div>
           </div>
 
-          {/* Editorial Narrative & Controls Column (Bottom on Mobile, Left on Desktop) */}
-          <div className="order-2 flex flex-col justify-between lg:order-1 lg:col-span-5 lg:py-4">
+          {/* Editorial Narrative & Controls Column (Desktop Only — Mobile Shows Photo Stage Only) */}
+          <div className="order-2 hidden flex-col justify-between lg:order-1 lg:col-span-5 lg:flex lg:py-4">
             <div className="min-h-[210px] sm:min-h-[240px] lg:min-h-[290px]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -680,6 +680,35 @@ export function HeroExhibition({
               </div>
             )}
           </div>
+        </div>
+      </div>
+      {/* Mobile Floating Bottom Task Bar (Latest YouTube / Facebook Mobile Style) */}
+      <div
+        role="navigation"
+        aria-label={UI_COPY.hero.slideTablist[lang]}
+        className="fixed bottom-3.5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-[330px] -translate-x-1/2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        <div className="grid grid-cols-2 items-center gap-1 rounded-full border border-white/80 bg-white/84 p-1.5 shadow-[0_12px_36px_-8px_rgba(17,17,17,0.22),0_2px_10px_rgba(17,17,17,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] ring-1 ring-black/[0.06] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => onSelectPhoto(current)}
+            className="flex flex-col items-center justify-center gap-0.5 rounded-full bg-[#111111] px-3 py-2 text-white transition-transform duration-200 active:scale-[0.96] cursor-pointer"
+          >
+            <Eye className="h-[18px] w-[18px]" strokeWidth={1.9} />
+            <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">
+              {UI_COPY.hero.viewWork[lang]}
+            </span>
+          </button>
+
+          <a
+            href="#tac-pham"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[#222222] transition-all duration-200 hover:bg-black/[0.04] active:scale-[0.96]"
+          >
+            <Images className="h-[18px] w-[18px] text-[#B56B27]" strokeWidth={1.9} />
+            <span className="text-[10px] font-semibold tracking-[0.06em] uppercase">
+              {UI_COPY.hero.collection[lang]}
+            </span>
+          </a>
         </div>
       </div>
     </section>

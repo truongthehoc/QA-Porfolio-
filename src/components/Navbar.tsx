@@ -161,8 +161,8 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#E5E5E5] bg-white px-6 py-5 text-[#111111] shadow-lg md:hidden">
-          <nav className="flex flex-col gap-3">
+        <div className="border-t border-[#E5E5E5] bg-white/98 px-6 py-5 text-[#111111] shadow-lg backdrop-blur-md md:hidden">
+          <nav className="flex flex-col items-center gap-1.5 text-center">
             {navLinks.map((link) => (
               <a
                 key={link.id}
@@ -174,10 +174,10 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
                     setMobileOpen(false)
                   }
                 }}
-                className={`py-1.5 text-[13px] font-medium tracking-[0.14em] transition-colors ${
+                className={`w-full rounded-lg py-2.5 text-center text-[13px] font-medium tracking-[0.14em] transition-colors ${
                   activeId === link.id
-                    ? 'text-[#C48F56]'
-                    : 'text-[#222222] hover:text-[#C48F56]'
+                    ? 'bg-[#C48F56]/10 text-[#B56B27]'
+                    : 'text-[#222222] hover:bg-black/[0.03] hover:text-[#C48F56]'
                 }`}
               >
                 {link.label}
