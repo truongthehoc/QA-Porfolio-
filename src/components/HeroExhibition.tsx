@@ -194,21 +194,37 @@ function HeroPhotoFrame({
   photo,
   lang,
   isFirst,
+  slideIndex,
+  isMotionPlaying,
+  isPaused,
   onSelectPhoto,
 }: {
   photo: PhotoItem
   lang: Language
   isFirst: boolean
+  slideIndex: number
+  isMotionPlaying: boolean
+  isPaused: boolean
   onSelectPhoto: (photo: PhotoItem) => void
 }) {
   const resolvedSrc = useResolvedMediaUrl(photo.src)
+  const floatVariant = slideIndex % 3
 
   return (
     <button
       type="button"
       onClick={() => onSelectPhoto(photo)}
       aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
-      className="group relative inline-flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl shadow-[0_24px_60px_-14px_rgba(17,17,17,0.34),0_4px_16px_rgba(17,17,17,0.10)] ring-1 ring-white/55 transition-shadow duration-500 hover:shadow-[0_30px_72px_-14px_rgba(17,17,17,0.40),0_8px_24px_rgba(17,17,17,0.14)] cursor-pointer"
+      className={`group relative inline-flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl shadow-[0_24px_60px_-14px_rgba(17,17,17,0.34),0_4px_16px_rgba(17,17,17,0.10)] ring-1 ring-white/55 transition-shadow duration-500 hover:shadow-[0_30px_72px_-14px_rgba(17,17,17,0.40),0_8px_24px_rgba(17,17,17,0.14)] cursor-pointer ${
+        isMotionPlaying
+          ? `hero-photo-float hero-photo-float-${floatVariant}`
+          : ''
+      }`}
+      style={
+        isMotionPlaying
+          ? { animationPlayState: isPaused ? 'paused' : 'running' }
+          : undefined
+      }
     >
       <img
         src={resolvedSrc || photo.blurDataUrl || ''}
@@ -219,6 +235,15 @@ function HeroPhotoFrame({
         onLoad={() => markImageLoaded(resolvedSrc)}
         className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
       />
+
+      {/* Subtle Passing Specular Light Sheen After Entrance */}
+      {isMotionPlaying && (
+        <span
+          aria-hidden="true"
+          className="hero-photo-sheen pointer-events-none absolute inset-y-0 left-0 w-[44%] bg-gradient-to-r from-transparent via-white/24 to-transparent"
+          style={{ animationPlayState: isPaused ? 'paused' : 'running' }}
+        />
+      )}
 
       {/* Hairline soft inner glass highlight */}
       <span
@@ -441,7 +466,18 @@ export function HeroExhibition({
                       animate={{ opacity: 0.94, scale: 1.04 }}
                       exit={{ opacity: 0, scale: 1.01 }}
                       transition={{ duration: 1.4, ease: ENTER_EASE }}
-                      className="absolute inset-0 h-full w-full object-cover blur-[2px] saturate-125 brightness-102"
+                      className={`absolute inset-0 h-full w-full object-cover blur-[2px] saturate-125 brightness-102 ${
+                        isMotionPlaying ? 'hero-glass-drift' : ''
+                      }`}
+                      style={
+                        isMotionPlaying
+                          ? {
+                              animationPlayState: isPausedByHover
+                                ? 'paused'
+                                : 'running',
+                            }
+                          : undefined
+                      }
                     />
                   </AnimatePresence>
 
@@ -475,6 +511,9 @@ export function HeroExhibition({
                       photo={current}
                       lang={lang}
                       isFirst={safeIndex === 0}
+                      slideIndex={safeIndex}
+                      isMotionPlaying={isMotionPlaying}
+                      isPaused={isPausedByHover}
                       onSelectPhoto={onSelectPhoto}
                     />
                   </motion.div>

@@ -129,6 +129,95 @@
   animation-fill-mode: forwards;
 }
 
+/* Gentle living post-entrance motion for hero framed photographs (zero crop) */
+@keyframes heroPhotoFloat0 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.014);
+  }
+}
+
+@keyframes heroPhotoFloat1 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(3px, -5px, 0) rotate(0.45deg) scale(1.012);
+  }
+}
+
+@keyframes heroPhotoFloat2 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-3px, -5px, 0) rotate(-0.45deg) scale(1.015);
+  }
+}
+
+@keyframes heroPhotoSheen {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes heroGlassDrift {
+  0%,
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(1.2%, -1%, 0);
+  }
+}
+
+.hero-photo-float {
+  animation-duration: 7.2s;
+  animation-delay: 1.25s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.hero-photo-float-0 {
+  animation-name: heroPhotoFloat0;
+}
+
+.hero-photo-float-1 {
+  animation-name: heroPhotoFloat1;
+}
+
+.hero-photo-float-2 {
+  animation-name: heroPhotoFloat2;
+}
+
+.hero-photo-sheen {
+  animation: heroPhotoSheen 2.1s cubic-bezier(0.25, 0.1, 0.25, 1) 1.35s 1 both;
+  will-change: transform, opacity;
+}
+
+.hero-glass-drift {
+  animation: heroGlassDrift 13s ease-in-out 1.2s infinite;
+  will-change: transform;
+}
+
 /* Vertical rotated left-edge social strip (Novo signature) */
 .writing-vertical-rl {
   writing-mode: vertical-rl;
@@ -164,6 +253,9 @@
   .animate-slow-breathe,
   .hero-kb-motion,
   .hero-ring-progress,
+  .hero-photo-float,
+  .hero-photo-sheen,
+  .hero-glass-drift,
   .smart-img-loading {
     animation: none;
   }
