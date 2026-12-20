@@ -26,43 +26,147 @@ const RING_RADIUS = 17
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 const PHOTO_TRANSITIONS = [
-  // 0: Camera lens focus reveal
-  {
-    initial: { opacity: 0, scale: 1.045, filter: 'blur(10px)' },
-    animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
-    exit: { opacity: 0, scale: 0.97, filter: 'blur(6px)' },
-  },
-  // 1: Editorial horizontal glide
-  {
-    initial: { opacity: 0, x: 34, y: 6, scale: 0.97 },
-    animate: { opacity: 1, x: 0, y: 0, scale: 1 },
-    exit: { opacity: 0, x: -26, scale: 0.98 },
-  },
-  // 2: Silk frame aperture reveal
+  // 0: Tan biến mờ sương (Mist Dissolve)
   {
     initial: {
       opacity: 0,
-      scale: 1.03,
-      clipPath: 'inset(5% 5% 5% 5% round 14px)',
+      scale: 1.06,
+      filter: 'blur(22px) brightness(1.16) saturate(0.75)',
+    },
+    animate: {
+      opacity: 1,
+      scale: 1,
+      filter: 'blur(0px) brightness(1) saturate(1)',
+    },
+    exit: {
+      opacity: 0,
+      scale: 0.96,
+      filter: 'blur(20px) brightness(1.12) saturate(0.8)',
+    },
+  },
+  // 1: Lộ ảnh vòng sáng ống kính (Iris Aperture Reveal)
+  {
+    initial: {
+      opacity: 0.2,
+      scale: 1.05,
+      clipPath: 'circle(12% at 50% 50%)',
+      filter: 'blur(6px)',
+    },
+    animate: {
+      opacity: 1,
+      scale: 1,
+      clipPath: 'circle(85% at 50% 50%)',
+      filter: 'blur(0px)',
+    },
+    exit: {
+      opacity: 0,
+      scale: 0.97,
+      clipPath: 'circle(24% at 50% 50%)',
+      filter: 'blur(10px)',
+    },
+  },
+  // 2: Màn lụa quét ngang (Horizontal Silk Wipe)
+  {
+    initial: {
+      opacity: 0.15,
+      x: -18,
+      scale: 1.02,
+      clipPath: 'inset(0% 100% 0% 0% round 12px)',
+    },
+    animate: {
+      opacity: 1,
+      x: 0,
+      scale: 1,
+      clipPath: 'inset(0% 0% 0% 0% round 12px)',
+    },
+    exit: {
+      opacity: 0,
+      x: 18,
+      clipPath: 'inset(0% 0% 0% 100% round 12px)',
+    },
+  },
+  // 3: Phơi sáng dịu (Soft Film Exposure Dissolve)
+  {
+    initial: {
+      opacity: 0,
+      scale: 1.025,
+      filter: 'brightness(1.5) contrast(0.86) blur(10px)',
+    },
+    animate: {
+      opacity: 1,
+      scale: 1,
+      filter: 'brightness(1) contrast(1) blur(0px)',
+    },
+    exit: {
+      opacity: 0,
+      scale: 0.99,
+      filter: 'brightness(1.4) blur(12px)',
+    },
+  },
+  // 4: Màn mở dọc từ tâm (Vertical Split Curtain)
+  {
+    initial: {
+      opacity: 0.15,
+      scale: 1.04,
+      clipPath: 'inset(42% 0% 42% 0% round 12px)',
+      filter: 'blur(5px)',
     },
     animate: {
       opacity: 1,
       scale: 1,
       clipPath: 'inset(0% 0% 0% 0% round 12px)',
+      filter: 'blur(0px)',
     },
-    exit: { opacity: 0, scale: 0.975 },
+    exit: {
+      opacity: 0,
+      clipPath: 'inset(35% 0% 35% 0% round 12px)',
+      filter: 'blur(8px)',
+    },
   },
-  // 3: Gentle float up with subtle organic tilt
+  // 5: Tan biến trôi chéo (Floating Drift Dissolve)
   {
-    initial: { opacity: 0, y: 24, rotate: -1.1, scale: 0.96 },
-    animate: { opacity: 1, y: 0, rotate: 0, scale: 1 },
-    exit: { opacity: 0, y: -16, rotate: 0.7, scale: 0.98 },
+    initial: {
+      opacity: 0,
+      x: 44,
+      y: 16,
+      rotate: 1.6,
+      scale: 0.93,
+      filter: 'blur(12px)',
+    },
+    animate: {
+      opacity: 1,
+      x: 0,
+      y: 0,
+      rotate: 0,
+      scale: 1,
+      filter: 'blur(0px)',
+    },
+    exit: {
+      opacity: 0,
+      x: -40,
+      y: -12,
+      rotate: -1.4,
+      scale: 0.94,
+      filter: 'blur(12px)',
+    },
   },
-  // 4: Soft bloom scale-in
+  // 6: Zoom chiều sâu mờ dần (Depth Bloom Dissolve)
   {
-    initial: { opacity: 0, scale: 0.92, filter: 'blur(6px)' },
-    animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
-    exit: { opacity: 0, scale: 1.035, filter: 'blur(6px)' },
+    initial: {
+      opacity: 0,
+      scale: 0.87,
+      filter: 'blur(16px)',
+    },
+    animate: {
+      opacity: 1,
+      scale: 1,
+      filter: 'blur(0px)',
+    },
+    exit: {
+      opacity: 0,
+      scale: 1.08,
+      filter: 'blur(16px)',
+    },
   },
 ] as const
 
@@ -88,14 +192,14 @@ function HeroFramedPhoto({
       initial={variant.initial}
       animate={variant.animate}
       exit={variant.exit}
-      transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
-      className="flex h-full w-full items-center justify-center"
+      transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
+      className="absolute inset-0 flex items-center justify-center p-4 sm:p-7 lg:p-9"
     >
       <button
         type="button"
         onClick={() => onSelectPhoto(photo)}
         aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
-        className="group relative inline-flex max-h-full max-w-full items-center justify-center rounded-xl bg-white/75 p-[4px] shadow-[0_22px_54px_-14px_rgba(17,17,17,0.28),0_4px_16px_rgba(17,17,17,0.08)] ring-1 ring-white/85 backdrop-blur-md transition-all duration-500 hover:shadow-[0_28px_68px_-14px_rgba(17,17,17,0.34),0_8px_22px_rgba(17,17,17,0.10)] sm:p-[5px] cursor-pointer"
+        className="group relative inline-flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl shadow-[0_24px_60px_-14px_rgba(17,17,17,0.34),0_4px_16px_rgba(17,17,17,0.10)] ring-1 ring-white/55 transition-shadow duration-500 hover:shadow-[0_30px_72px_-14px_rgba(17,17,17,0.40),0_8px_24px_rgba(17,17,17,0.14)] cursor-pointer"
       >
         <img
           src={resolvedSrc || photo.blurDataUrl || ''}
@@ -104,13 +208,19 @@ function HeroFramedPhoto({
           decoding="async"
           fetchPriority={isFirst ? 'high' : 'auto'}
           onLoad={() => markImageLoaded(resolvedSrc)}
-          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full rounded-[9px] object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
         />
 
-        {/* Subtle hover-only expand cue on the frame corner (never obscures the photo) */}
+        {/* Hairline soft inner glass highlight */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/88 text-[#111111] opacity-0 shadow-md ring-1 ring-white/80 backdrop-blur-md transition-all duration-300 group-hover:opacity-100 sm:right-3.5 sm:bottom-3.5"
+          className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]"
+        />
+
+        {/* Subtle hover-only expand cue on the corner */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#111111] opacity-0 shadow-md ring-1 ring-white/80 backdrop-blur-md transition-all duration-300 group-hover:opacity-100 sm:right-3.5 sm:bottom-3.5"
         >
           <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
@@ -308,7 +418,7 @@ export function HeroExhibition({
           {/* Adaptive Frosted-Glass Exhibition Stage (Top on Mobile, Right on Desktop) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
             <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
-              {/* Vivid Crossfading Ambient Photo Layer Behind Clear Frosted Glass */}
+              {/* Crystalline Frosted Glass Backdrop (Retains Subtle Recognizable Details) */}
               {ambientBackdropUrl && (
                 <div
                   aria-hidden="true"
@@ -319,24 +429,24 @@ export function HeroExhibition({
                       key={current.id}
                       src={ambientBackdropUrl}
                       alt=""
-                      initial={{ opacity: 0, scale: 1.14 }}
-                      animate={{ opacity: 0.92, scale: 1.08 }}
-                      exit={{ opacity: 0, scale: 1.04 }}
-                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 h-full w-full object-cover blur-xl saturate-140 brightness-105"
+                      initial={{ opacity: 0, scale: 1.09 }}
+                      animate={{ opacity: 0.94, scale: 1.04 }}
+                      exit={{ opacity: 0, scale: 1.01 }}
+                      transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 h-full w-full object-cover blur-[2px] saturate-125 brightness-102"
                     />
                   </AnimatePresence>
 
-                  {/* Clearer Translucent Frosted Glass Surface + Subtle Specular Reflection */}
-                  <div className="absolute inset-0 bg-white/18 backdrop-blur-xl backdrop-saturate-150" />
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-white/14" />
-                  <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),inset_0_-1px_1px_rgba(17,17,17,0.06)]" />
+                  {/* Single Optical Frost Layer — Clear Enough to Glimpse Shapes & Light */}
+                  <div className="absolute inset-0 bg-white/14 backdrop-blur-[10px] backdrop-saturate-125" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/24 via-transparent to-white/10" />
+                  <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),inset_0_-1px_1px_rgba(17,17,17,0.06)]" />
                 </div>
               )}
 
-              {/* Uncropped Natural-Aspect-Ratio Framed Photograph */}
-              <div className="relative z-10 flex min-h-0 flex-1 w-full items-center justify-center p-4 sm:p-7 lg:p-9">
-                <AnimatePresence mode="wait" initial={false}>
+              {/* Uncropped Natural-Aspect-Ratio Photograph with Simultaneous Cross-Dissolve */}
+              <div className="relative z-10 min-h-0 flex-1 w-full">
+                <AnimatePresence initial={false}>
                   <HeroFramedPhoto
                     key={current.id}
                     photo={current}
