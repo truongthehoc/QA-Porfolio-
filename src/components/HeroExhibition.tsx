@@ -25,33 +25,77 @@ interface HeroExhibitionProps {
 const RING_RADIUS = 17
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
+const PHOTO_TRANSITIONS = [
+  // 0: Camera lens focus reveal
+  {
+    initial: { opacity: 0, scale: 1.045, filter: 'blur(10px)' },
+    animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
+    exit: { opacity: 0, scale: 0.97, filter: 'blur(6px)' },
+  },
+  // 1: Editorial horizontal glide
+  {
+    initial: { opacity: 0, x: 34, y: 6, scale: 0.97 },
+    animate: { opacity: 1, x: 0, y: 0, scale: 1 },
+    exit: { opacity: 0, x: -26, scale: 0.98 },
+  },
+  // 2: Silk frame aperture reveal
+  {
+    initial: {
+      opacity: 0,
+      scale: 1.03,
+      clipPath: 'inset(5% 5% 5% 5% round 14px)',
+    },
+    animate: {
+      opacity: 1,
+      scale: 1,
+      clipPath: 'inset(0% 0% 0% 0% round 12px)',
+    },
+    exit: { opacity: 0, scale: 0.975 },
+  },
+  // 3: Gentle float up with subtle organic tilt
+  {
+    initial: { opacity: 0, y: 24, rotate: -1.1, scale: 0.96 },
+    animate: { opacity: 1, y: 0, rotate: 0, scale: 1 },
+    exit: { opacity: 0, y: -16, rotate: 0.7, scale: 0.98 },
+  },
+  // 4: Soft bloom scale-in
+  {
+    initial: { opacity: 0, scale: 0.92, filter: 'blur(6px)' },
+    animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
+    exit: { opacity: 0, scale: 1.035, filter: 'blur(6px)' },
+  },
+] as const
+
 function HeroFramedPhoto({
   photo,
   lang,
   isFirst,
+  transitionIndex,
   onSelectPhoto,
 }: {
   photo: PhotoItem
   lang: Language
   isFirst: boolean
+  transitionIndex: number
   onSelectPhoto: (photo: PhotoItem) => void
 }) {
   const resolvedSrc = useResolvedMediaUrl(photo.src)
+  const variant = PHOTO_TRANSITIONS[transitionIndex % PHOTO_TRANSITIONS.length]
 
   return (
     <motion.div
       key={photo.id}
-      initial={{ opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 1.01 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      initial={variant.initial}
+      animate={variant.animate}
+      exit={variant.exit}
+      transition={{ duration: 0.56, ease: [0.22, 1, 0.36, 1] }}
       className="flex h-full w-full items-center justify-center"
     >
       <button
         type="button"
         onClick={() => onSelectPhoto(photo)}
         aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
-        className="group relative inline-flex max-h-full max-w-full items-center justify-center rounded-[6px] bg-white/96 p-2 shadow-[0_24px_60px_-14px_rgba(17,17,17,0.32),0_6px_18px_rgba(17,17,17,0.10)] ring-1 ring-white/85 transition-shadow duration-500 hover:shadow-[0_30px_76px_-14px_rgba(17,17,17,0.38),0_8px_24px_rgba(17,17,17,0.12)] sm:p-2.5 cursor-pointer"
+        className="group relative inline-flex max-h-full max-w-full items-center justify-center rounded-xl bg-white/75 p-[4px] shadow-[0_22px_54px_-14px_rgba(17,17,17,0.28),0_4px_16px_rgba(17,17,17,0.08)] ring-1 ring-white/85 backdrop-blur-md transition-all duration-500 hover:shadow-[0_28px_68px_-14px_rgba(17,17,17,0.34),0_8px_22px_rgba(17,17,17,0.10)] sm:p-[5px] cursor-pointer"
       >
         <img
           src={resolvedSrc || photo.blurDataUrl || ''}
@@ -60,13 +104,13 @@ function HeroFramedPhoto({
           decoding="async"
           fetchPriority={isFirst ? 'high' : 'auto'}
           onLoad={() => markImageLoaded(resolvedSrc)}
-          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full rounded-[3px] object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full rounded-[9px] object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
         />
 
         {/* Subtle hover-only expand cue on the frame corner (never obscures the photo) */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-4 bottom-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-[#111111] opacity-0 shadow-md ring-1 ring-black/10 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 sm:right-5 sm:bottom-5"
+          className="pointer-events-none absolute right-3 bottom-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/88 text-[#111111] opacity-0 shadow-md ring-1 ring-white/80 backdrop-blur-md transition-all duration-300 group-hover:opacity-100 sm:right-3.5 sm:bottom-3.5"
         >
           <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
@@ -264,7 +308,7 @@ export function HeroExhibition({
           {/* Adaptive Frosted-Glass Exhibition Stage (Top on Mobile, Right on Desktop) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
             <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
-              {/* Vivid Crossfading Ambient Photo Layer Behind Frosted Glass */}
+              {/* Vivid Crossfading Ambient Photo Layer Behind Clear Frosted Glass */}
               {ambientBackdropUrl && (
                 <div
                   aria-hidden="true"
@@ -275,17 +319,17 @@ export function HeroExhibition({
                       key={current.id}
                       src={ambientBackdropUrl}
                       alt=""
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 0.85 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 h-full w-full scale-115 object-cover blur-2xl saturate-150 brightness-105"
+                      initial={{ opacity: 0, scale: 1.14 }}
+                      animate={{ opacity: 0.92, scale: 1.08 }}
+                      exit={{ opacity: 0, scale: 1.04 }}
+                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 h-full w-full object-cover blur-xl saturate-140 brightness-105"
                     />
                   </AnimatePresence>
 
-                  {/* Translucent Frosted Glass Surface + Specular Light Reflection */}
-                  <div className="absolute inset-0 bg-white/36 backdrop-blur-2xl backdrop-saturate-150" />
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/55 via-white/12 to-white/28" />
+                  {/* Clearer Translucent Frosted Glass Surface + Subtle Specular Reflection */}
+                  <div className="absolute inset-0 bg-white/18 backdrop-blur-xl backdrop-saturate-150" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-white/14" />
                   <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),inset_0_-1px_1px_rgba(17,17,17,0.06)]" />
                 </div>
               )}
@@ -298,6 +342,7 @@ export function HeroExhibition({
                     photo={current}
                     lang={lang}
                     isFirst={safeIndex === 0}
+                    transitionIndex={cycleKey}
                     onSelectPhoto={onSelectPhoto}
                   />
                 </AnimatePresence>
