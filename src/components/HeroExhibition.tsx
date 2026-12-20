@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import {
   UI_COPY,
   type Language,
@@ -24,71 +24,54 @@ interface HeroExhibitionProps {
 
 const RING_RADIUS = 17
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-const CROSSFADE_MS = 850
 
-interface HeroSlideLayerProps {
-  photo: PhotoItem
-  lang: Language
-  slideIndex: number
-  isIncoming: boolean
-  isVisible: boolean
-  showBlurBackdrop: boolean
-  isMotionPlaying: boolean
-  slideDurationMs: number
-}
-
-function HeroSlideLayer({
+function HeroFramedPhoto({
   photo,
   lang,
-  slideIndex,
-  isIncoming,
-  isVisible,
-  showBlurBackdrop,
-  isMotionPlaying,
-  slideDurationMs,
-}: HeroSlideLayerProps) {
+  isFirst,
+  onSelectPhoto,
+}: {
+  photo: PhotoItem
+  lang: Language
+  isFirst: boolean
+  onSelectPhoto: (photo: PhotoItem) => void
+}) {
   const resolvedSrc = useResolvedMediaUrl(photo.src)
-  const kbVariant = slideIndex % 4
 
   return (
-    <div
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={{
-        zIndex: isIncoming ? 2 : 1,
-        opacity: isVisible ? 1 : 0,
-        transition: isIncoming
-          ? `opacity ${CROSSFADE_MS}ms cubic-bezier(0.25, 0.1, 0.25, 1)`
-          : 'none',
-        willChange: isIncoming ? 'opacity' : 'auto',
-        ...(showBlurBackdrop && photo.blurDataUrl
-          ? {
-              backgroundImage: `url("${photo.blurDataUrl}")`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }
-          : {}),
-      }}
+    <motion.div
+      key={photo.id}
+      initial={{ opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 1.01 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="flex h-full w-full items-center justify-center"
     >
-      <img
-        src={resolvedSrc || photo.blurDataUrl || ''}
-        alt={photo.title[lang]}
-        loading="eager"
-        decoding="async"
-        fetchPriority={slideIndex === 0 ? 'high' : 'auto'}
-        onLoad={() => markImageLoaded(resolvedSrc)}
-        className={`h-full w-full object-cover object-center select-none ${
-          isMotionPlaying ? `hero-kb-motion hero-kb-${kbVariant}` : ''
-        }`}
-        style={
-          isMotionPlaying
-            ? {
-                animationDuration: `${slideDurationMs + CROSSFADE_MS * 2}ms`,
-                animationPlayState: 'running',
-              }
-            : { transform: 'scale(1.02)' }
-        }
-      />
-    </div>
+      <button
+        type="button"
+        onClick={() => onSelectPhoto(photo)}
+        aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
+        className="group relative inline-flex max-h-full max-w-full items-center justify-center bg-white p-2 shadow-[0_24px_60px_-18px_rgba(17,17,17,0.22),0_4px_16px_rgba(17,17,17,0.06)] ring-1 ring-black/[0.06] transition-shadow duration-500 hover:shadow-[0_28px_72px_-16px_rgba(17,17,17,0.28),0_6px_20px_rgba(17,17,17,0.08)] sm:p-3 cursor-pointer"
+      >
+        <img
+          src={resolvedSrc || photo.blurDataUrl || ''}
+          alt={photo.title[lang]}
+          loading="eager"
+          decoding="async"
+          fetchPriority={isFirst ? 'high' : 'auto'}
+          onLoad={() => markImageLoaded(resolvedSrc)}
+          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+        />
+
+        {/* Subtle hover-only expand cue on the frame corner (never obscures the photo) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 bottom-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-[#111111] opacity-0 shadow-md ring-1 ring-black/10 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 sm:right-5 sm:bottom-5"
+        >
+          <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} />
+        </span>
+      </button>
+    </motion.div>
   )
 }
 
@@ -104,14 +87,10 @@ export function HeroExhibition({
   const slideDurationMs = Math.max(2500, state.settings.bannerIntervalMs || 5600)
 
   const [activeIndex, setActiveIndex] = useState(0)
-  const [outgoingId, setOutgoingId] = useState<string | null>(null)
-  const [enteringReady, setEnteringReady] = useState(true)
   const [isPausedByHover, setIsPausedByHover] = useState(false)
   const [cycleKey, setCycleKey] = useState(0)
 
   const transitionTokenRef = useRef(0)
-  const cleanupTimerRef = useRef<number | null>(null)
-  const rafRef = useRef<number | null>(null)
   const timerStateRef = useRef<{
     cycleKey: number
     durationMs: number
@@ -126,6 +105,7 @@ export function HeroExhibition({
   const safeIndex = total > 0 ? activeIndex % total : 0
   const current = photos[safeIndex] ?? photos[0]
   const nextSlide = photos[(safeIndex + 1) % Math.max(total, 1)]
+  const resolvedCurrentSrc = useResolvedMediaUrl(current?.src)
   const resolvedNextSrc = useResolvedMediaUrl(nextSlide?.src)
 
   // Warm browser image cache + decode for the upcoming slide immediately
@@ -143,16 +123,9 @@ export function HeroExhibition({
     return () => window.clearTimeout(timer)
   }, [photos])
 
-  // Cleanup pending timers/raf on unmount
   useEffect(() => {
     return () => {
       transitionTokenRef.current += 1
-      if (cleanupTimerRef.current !== null) {
-        window.clearTimeout(cleanupTimerRef.current)
-      }
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-      }
     }
   }, [])
 
@@ -165,42 +138,18 @@ export function HeroExhibition({
       const token = ++transitionTokenRef.current
       const targetPhoto = photos[normalizedIdx]
 
-      // Ensure target image is decoded before starting the crossfade
+      // Ensure target image is decoded before starting the transition
       if (targetPhoto?.src && !isImageLoaded(targetPhoto.src)) {
         await Promise.race([
           preloadImage(targetPhoto.src),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 1400)),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
         ])
       }
 
       if (token !== transitionTokenRef.current) return
 
-      if (cleanupTimerRef.current !== null) {
-        window.clearTimeout(cleanupTimerRef.current)
-        cleanupTimerRef.current = null
-      }
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-        rafRef.current = null
-      }
-
-      const prevId = photos[safeIndex]?.id ?? null
-      setOutgoingId(prevId)
-      setEnteringReady(false)
       setActiveIndex(normalizedIdx)
       setCycleKey((k) => k + 1)
-
-      // Commit opacity:0 on the incoming slide first, then smoothly fade to opacity:1
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = window.requestAnimationFrame(() => {
-          setEnteringReady(true)
-        })
-      })
-
-      cleanupTimerRef.current = window.setTimeout(() => {
-        setOutgoingId(null)
-        cleanupTimerRef.current = null
-      }, CROSSFADE_MS + 80)
     },
     [photos, safeIndex, total]
   )
@@ -248,14 +197,14 @@ export function HeroExhibition({
     return (
       <section
         id="trang-chu"
-        className="relative flex h-[72vh] min-h-[500px] w-full items-center justify-center bg-gradient-to-b from-[#26292E] via-[#1E2025] to-[#17191D] px-6 text-center text-white"
+        className="relative flex min-h-[540px] w-full items-center justify-center border-b border-[#EAE7E1] bg-[#FAF9F6] px-6 pt-24 text-center text-[#111111]"
       >
         <div className="max-w-xl">
           <div className="mx-auto h-[2px] w-12 bg-[#C48F56]" />
-          <h1 className="mt-5 text-[34px] font-bold tracking-[0.1em] text-[#E8A864] uppercase sm:text-[46px]">
+          <h1 className="mt-5 text-[34px] font-bold tracking-[0.1em] text-[#B56B27] uppercase sm:text-[46px]">
             {brand.name}
           </h1>
-          <p className="mt-4 text-[15px] leading-relaxed font-light text-white/75">
+          <p className="mt-4 text-[15px] leading-relaxed font-normal text-[#555555]">
             {brand.tagline[lang]}
           </p>
         </div>
@@ -268,229 +217,241 @@ export function HeroExhibition({
   const metaLabel = [current.location[lang], current.camera, current.lens]
     .filter(Boolean)
     .join(' · ')
-
-  const outgoingPhoto =
-    outgoingId && outgoingId !== current.id
-      ? photos.find((p) => p.id === outgoingId) ?? null
-      : null
-  const outgoingIdx = outgoingPhoto
-    ? photos.findIndex((p) => p.id === outgoingPhoto.id)
-    : -1
-
-  // Keep steady outgoing slide at z-1 (opacity:1) while incoming slide fades 0->1 at z-2
-  const slideLayers: Array<{
-    photo: PhotoItem
-    slideIndex: number
-    isIncoming: boolean
-    isVisible: boolean
-  }> = []
-
-  if (outgoingPhoto) {
-    slideLayers.push({
-      photo: outgoingPhoto,
-      slideIndex: outgoingIdx >= 0 ? outgoingIdx : 0,
-      isIncoming: false,
-      isVisible: true,
-    })
-  }
-
-  slideLayers.push({
-    photo: current,
-    slideIndex: safeIndex,
-    isIncoming: Boolean(outgoingPhoto),
-    isVisible: outgoingPhoto ? enteringReady : true,
-  })
+  const ambientBackdropUrl = current.blurDataUrl || resolvedCurrentSrc || ''
+  const currentCounter = String(safeIndex + 1).padStart(2, '0')
+  const totalCounter = String(total).padStart(2, '0')
 
   return (
     <section
       id="trang-chu"
-      className="relative h-screen min-h-[640px] max-h-[1040px] w-full overflow-hidden bg-[#181A1D]"
+      className="relative w-full overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[88px] pb-10 sm:pt-[96px] sm:pb-12 lg:flex lg:min-h-screen lg:max-h-[960px] lg:items-center lg:pt-[84px] lg:pb-8"
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => setIsPausedByHover(false)}
     >
-      {/* Full-Bleed Zero-Flash Layered Crossfade + GPU Ken Burns Backdrop */}
-      <div className="absolute inset-0">
-        {slideLayers.map((layer) => (
-          <HeroSlideLayer
-            key={layer.photo.id}
-            photo={layer.photo}
-            lang={lang}
-            slideIndex={layer.slideIndex}
-            isIncoming={layer.isIncoming}
-            isVisible={layer.isVisible}
-            showBlurBackdrop={!outgoingPhoto}
-            isMotionPlaying={isMotionPlaying}
-            slideDurationMs={slideDurationMs}
-          />
-        ))}
-      </div>
-
-      {/* Editorial Contrast Scrims (gentle overall vignette, preserves vibrant subject) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-black/40 via-black/5 to-black/60"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-tr from-black/50 via-black/15 to-transparent"
-      />
-
-      {/* Left-Edge Vertical Social Strip */}
-      <div className="absolute left-5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-4 lg:flex xl:left-8">
-        <div className="writing-vertical-rl flex items-center gap-4 rounded-full border border-white/15 bg-black/30 px-2 py-4 text-[11px] font-medium tracking-[0.18em] text-white/90 backdrop-blur-xs">
+      {/* Left-Edge Vertical Social Strip (Wide Desktop Only) */}
+      <div className="absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center 2xl:flex">
+        <div className="writing-vertical-rl flex items-center gap-4 text-[10.5px] font-medium tracking-[0.2em] text-[#7D7A72]">
           <a
             href={brand.instagram}
             target="_blank"
             rel="noreferrer"
-            className="transition-colors hover:text-[#F5CB8E]"
+            className="transition-colors hover:text-[#B56B27]"
           >
             instagram
           </a>
-          <span className="h-1 w-1 rounded-full bg-[#E8B268]" />
+          <span className="h-1 w-1 rounded-full bg-[#C48F56]" />
           <a
             href={brand.facebook}
             target="_blank"
             rel="noreferrer"
-            className="transition-colors hover:text-[#F5CB8E]"
+            className="transition-colors hover:text-[#B56B27]"
           >
             facebook
           </a>
-          <span className="h-1 w-1 rounded-full bg-[#E8B268]" />
+          <span className="h-1 w-1 rounded-full bg-[#C48F56]" />
           <a
             href={`mailto:${brand.email}`}
-            className="transition-colors hover:text-[#F5CB8E]"
+            className="transition-colors hover:text-[#B56B27]"
           >
             email
           </a>
         </div>
       </div>
 
-      {/* Bottom-Left Hero Editorial Overlay + Circular SVG Progress Controls */}
-      <div className="relative z-10 mx-auto flex h-full max-w-[1400px] flex-col justify-end px-6 pb-12 sm:px-10 sm:pb-16 lg:px-20 lg:pb-16">
-        <div className="max-w-xl">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`${current.id}-${lang}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {categoryLabel && (
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#E8B878]/40 bg-black/52 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-[#F5CB8E] uppercase shadow-[0_4px_16px_rgba(0,0,0,0.24)] backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E8B268]" />
-                  {categoryLabel}
-                </span>
+      {/* Main Editorial Split Container */}
+      <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-10 lg:px-14">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+          {/* Adaptive Fine-Art Exhibition Stage (Top on Mobile, Right on Desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-7">
+            <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden border border-black/[0.06] bg-[#F1EFEA] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
+              {/* Ultra-subtle bright ambient palette wash behind the frame (never touches photo colors) */}
+              {ambientBackdropUrl && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  <img
+                    src={ambientBackdropUrl}
+                    alt=""
+                    className="h-full w-full scale-125 object-cover opacity-[0.22] blur-3xl saturate-125 transition-opacity duration-700"
+                  />
+                  <div className="absolute inset-0 bg-[#F6F4F0]/72" />
+                </div>
               )}
 
-              <h1 className="mt-3.5 text-[34px] leading-[1.15] font-bold tracking-[-0.015em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)] sm:text-[46px] lg:text-[54px]">
-                {current.title[lang]}
-              </h1>
-
-              <p className="mt-4 max-w-lg text-[14.5px] leading-[1.75] font-light text-white/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.5)] sm:text-[15.5px]">
-                {current.story[lang]}
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:gap-4">
-                <button
-                  type="button"
-                  onClick={() => onSelectPhoto(current)}
-                  className="group inline-flex items-center gap-2 rounded-full border border-[#E8B878]/50 bg-black/58 px-5 py-2.5 text-[12px] font-semibold tracking-[0.18em] text-[#F6CE92] uppercase shadow-[0_6px_22px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-300 hover:border-[#C48F56] hover:bg-[#C48F56] hover:text-white cursor-pointer"
-                >
-                  <span>{UI_COPY.hero.viewWork[lang]}</span>
-                  <ChevronRight
-                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                    strokeWidth={2.2}
+              {/* Uncropped Natural-Aspect-Ratio Framed Photograph */}
+              <div className="relative z-10 flex min-h-0 flex-1 w-full items-center justify-center p-4 sm:p-7 lg:p-9">
+                <AnimatePresence mode="wait" initial={false}>
+                  <HeroFramedPhoto
+                    key={current.id}
+                    photo={current}
+                    lang={lang}
+                    isFirst={safeIndex === 0}
+                    onSelectPhoto={onSelectPhoto}
                   />
-                </button>
-
-                <a
-                  href="#tac-pham"
-                  className="inline-flex items-center rounded-full border border-white/25 bg-black/42 px-4 py-2.5 text-[12px] font-medium tracking-[0.16em] text-white/95 uppercase shadow-[0_4px_16px_rgba(0,0,0,0.2)] backdrop-blur-md transition-all duration-300 hover:border-white/50 hover:bg-black/62 hover:text-white"
-                >
-                  {UI_COPY.hero.collection[lang]}
-                </a>
+                </AnimatePresence>
               </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
 
-        {/* Circular SVG Progress Ring Slide Selectors + Highlighted Metadata */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-white/20 pt-6 sm:mt-12">
-          <div
-            className="flex items-center gap-2.5 sm:gap-3"
-            role="tablist"
-            aria-label={UI_COPY.hero.slideTablist[lang]}
-          >
-            {photos.map((photo, idx) => {
-              const isActive = idx === safeIndex
-              const label = String(idx + 1).padStart(2, '0')
-              return (
-                <button
-                  key={photo.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`${label}: ${photo.title[lang]}`}
-                  onClick={() => void transitionTo(idx)}
-                  className="group relative flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-xs transition-colors hover:bg-black/58 cursor-pointer"
+              {/* Quiet Stage Navigation Bar (Dedicated Footer Row — Never Overlaps Photo) */}
+              {total > 1 && (
+                <div className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-3.5 sm:px-6 sm:pb-4">
+                  <span className="rounded-full bg-white/88 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#66635C] ring-1 ring-black/[0.06] backdrop-blur-xs">
+                    {currentCounter} / {totalCounter}
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void transitionTo(safeIndex - 1)}
+                      aria-label={UI_COPY.lightbox.prev[lang]}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#222222] ring-1 ring-black/[0.08] backdrop-blur-xs transition-all hover:bg-[#111111] hover:text-white cursor-pointer"
+                    >
+                      <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void transitionTo(safeIndex + 1)}
+                      aria-label={UI_COPY.lightbox.next[lang]}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#222222] ring-1 ring-black/[0.08] backdrop-blur-xs transition-all hover:bg-[#111111] hover:text-white cursor-pointer"
+                    >
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Editorial Narrative & Controls Column (Bottom on Mobile, Left on Desktop) */}
+          <div className="order-2 flex flex-col justify-between lg:order-1 lg:col-span-5 lg:py-4">
+            <div className="min-h-[210px] sm:min-h-[240px] lg:min-h-[290px]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`${current.id}-${lang}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <svg
-                    viewBox="0 0 40 40"
-                    className="absolute inset-0 h-full w-full -rotate-90"
-                  >
-                    <circle
-                      cx="20"
-                      cy="20"
-                      r={RING_RADIUS}
-                      fill="none"
-                      stroke="rgba(255,255,255,0.28)"
-                      strokeWidth="1.5"
-                    />
-                    {isActive && (
-                      <circle
-                        key={`${cycleKey}-${slideDurationMs}`}
-                        cx="20"
-                        cy="20"
-                        r={RING_RADIUS}
-                        fill="none"
-                        stroke="#F5CB8E"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeDasharray={RING_CIRCUMFERENCE}
-                        className={total > 1 ? 'hero-ring-progress' : ''}
-                        style={
-                          total > 1
-                            ? {
+                  {categoryLabel && (
+                    <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.22em] text-[#A97741] uppercase">
+                      <span className="h-[1.5px] w-6 bg-[#C48F56]" />
+                      <span>{categoryLabel}</span>
+                    </div>
+                  )}
+
+                  <h1 className="mt-3.5 text-[30px] leading-[1.14] font-bold tracking-[-0.02em] text-[#111111] sm:text-[40px] lg:text-[46px] xl:text-[52px]">
+                    {current.title[lang]}
+                  </h1>
+
+                  <p className="mt-4 max-w-md text-[14.5px] leading-[1.78] font-normal text-[#555555] sm:text-[15.5px]">
+                    {current.story[lang]}
+                  </p>
+
+                  {metaLabel && (
+                    <p className="mt-5 border-l-2 border-[#C48F56]/55 pl-3 text-[12px] leading-relaxed font-normal tracking-[0.03em] text-[#77746D]">
+                      {metaLabel}
+                    </p>
+                  )}
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-3.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectPhoto(current)}
+                      className="group inline-flex items-center gap-2 rounded-full bg-[#111111] px-6 py-3 text-[11.5px] font-semibold tracking-[0.18em] text-white uppercase transition-all duration-300 hover:bg-[#C48F56] cursor-pointer"
+                    >
+                      <span>{UI_COPY.hero.viewWork[lang]}</span>
+                      <ChevronRight
+                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                        strokeWidth={2.2}
+                      />
+                    </button>
+
+                    <a
+                      href="#tac-pham"
+                      className="inline-flex items-center rounded-full border border-[#D7D3CA] bg-white px-5 py-3 text-[11.5px] font-semibold tracking-[0.16em] text-[#222222] uppercase transition-all duration-300 hover:border-[#C48F56] hover:text-[#A97741]"
+                    >
+                      {UI_COPY.hero.collection[lang]}
+                    </a>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Circular SVG Progress Ring Slide Selectors */}
+            {total > 1 && (
+              <div className="mt-8 border-t border-[#E6E3DC] pt-6 sm:mt-10">
+                <div
+                  className="flex flex-wrap items-center gap-2.5 sm:gap-3"
+                  role="tablist"
+                  aria-label={UI_COPY.hero.slideTablist[lang]}
+                >
+                  {photos.map((photo, idx) => {
+                    const isActive = idx === safeIndex
+                    const label = String(idx + 1).padStart(2, '0')
+                    return (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`${label}: ${photo.title[lang]}`}
+                        onClick={() => void transitionTo(idx)}
+                        className={`group relative flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-white shadow-[0_2px_10px_rgba(17,17,17,0.06)]'
+                            : 'hover:bg-black/[0.04]'
+                        }`}
+                      >
+                        <svg
+                          viewBox="0 0 40 40"
+                          className="absolute inset-0 h-full w-full -rotate-90"
+                        >
+                          <circle
+                            cx="20"
+                            cy="20"
+                            r={RING_RADIUS}
+                            fill="none"
+                            stroke="rgba(17,17,17,0.14)"
+                            strokeWidth="1.5"
+                          />
+                          {isActive && (
+                            <circle
+                              key={`${cycleKey}-${slideDurationMs}`}
+                              cx="20"
+                              cy="20"
+                              r={RING_RADIUS}
+                              fill="none"
+                              stroke="#C48F56"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeDasharray={RING_CIRCUMFERENCE}
+                              className="hero-ring-progress"
+                              style={{
                                 animationDuration: `${slideDurationMs}ms`,
                                 animationPlayState: isAnimating
                                   ? 'running'
                                   : 'paused',
-                              }
-                            : { strokeDashoffset: 0 }
-                        }
-                      />
-                    )}
-                  </svg>
-                  <span
-                    className={`relative text-[11px] font-semibold tracking-[0.04em] transition-colors ${
-                      isActive
-                        ? 'text-[#F5CB8E]'
-                        : 'text-white/85 group-hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </span>
-                </button>
-              )
-            })}
+                              }}
+                            />
+                          )}
+                        </svg>
+                        <span
+                          className={`relative text-[11px] font-semibold tracking-[0.04em] transition-colors ${
+                            isActive
+                              ? 'text-[#111111]'
+                              : 'text-[#848179] group-hover:text-[#111111]'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-
-          {metaLabel && (
-            <p className="hidden rounded-full border border-white/22 bg-black/52 px-4 py-1.5 text-[12px] font-normal tracking-[0.04em] text-white/95 shadow-[0_4px_16px_rgba(0,0,0,0.24)] backdrop-blur-md sm:inline-flex sm:items-center">
-              {metaLabel}
-            </p>
-          )}
         </div>
       </div>
     </section>

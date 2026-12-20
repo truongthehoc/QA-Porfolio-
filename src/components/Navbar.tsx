@@ -61,8 +61,8 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-all duration-400 ${
         scrolled
-          ? 'h-[76px] bg-white/97 text-[#111111] shadow-[0_2px_20px_rgba(0,0,0,0.06)] backdrop-blur-md'
-          : 'h-[88px] bg-transparent text-white'
+          ? 'h-[74px] bg-white/95 text-[#111111] shadow-[0_2px_20px_rgba(0,0,0,0.06)] backdrop-blur-md'
+          : 'h-[84px] bg-white/80 text-[#111111] backdrop-blur-xs'
       }`}
     >
       <div className="mx-auto flex h-full max-w-[1400px] items-center justify-between px-6 sm:px-10 lg:px-14">
@@ -74,11 +74,7 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
           aria-label={brand.name}
           className="group flex min-w-0 items-center gap-2.5 tracking-[0.16em]"
         >
-          <span
-            className={`max-w-[190px] truncate text-[19px] font-bold uppercase transition-colors duration-300 sm:max-w-[340px] sm:text-[21px] lg:max-w-none ${
-              scrolled ? 'text-[#B56B27]' : 'text-[#E8A864]'
-            }`}
-          >
+          <span className="max-w-[190px] truncate text-[19px] font-bold text-[#B56B27] uppercase transition-colors duration-300 sm:max-w-[340px] sm:text-[21px] lg:max-w-none">
             {brand.name}
           </span>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C48F56]" />
@@ -98,13 +94,9 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
                   href={link.href}
                   onClick={link.id === 'trang-chu' ? handleGoHome : undefined}
                   className={`relative py-2 text-[12px] font-medium tracking-[0.14em] transition-colors duration-300 ${
-                    scrolled
-                      ? isActive
-                        ? 'text-[#111111]'
-                        : 'text-[#555555] hover:text-[#111111]'
-                      : isActive
-                        ? 'text-white'
-                        : 'text-white/80 hover:text-white'
+                    isActive
+                      ? 'text-[#111111]'
+                      : 'text-[#555555] hover:text-[#111111]'
                   }`}
                 >
                   {link.label}
@@ -125,11 +117,7 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
             aria-checked={lang === 'en'}
             aria-label={UI_COPY.nav.langToggle[lang]}
             onClick={onToggleLanguage}
-            className={`relative inline-grid h-8 w-[84px] grid-cols-2 items-center rounded-full border p-[3px] transition-colors duration-300 cursor-pointer select-none ${
-              scrolled
-                ? 'border-[#E2E2E2] bg-[#F3F3F3]'
-                : 'border-white/30 bg-black/25 backdrop-blur-xs'
-            }`}
+            className="relative inline-grid h-8 w-[84px] grid-cols-2 items-center rounded-full border border-[#E2E2E2] bg-[#F3F3F3] p-[3px] transition-colors duration-300 cursor-pointer select-none"
           >
             {/* Sliding Gold Switch Thumb */}
             <motion.span
@@ -140,22 +128,14 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
             />
             <span
               className={`relative z-10 text-center text-[10px] font-semibold tracking-[0.08em] transition-colors duration-200 ${
-                lang === 'vi'
-                  ? 'text-white'
-                  : scrolled
-                    ? 'text-[#666666]'
-                    : 'text-white/75'
+                lang === 'vi' ? 'text-white' : 'text-[#666666]'
               }`}
             >
               VIE
             </span>
             <span
               className={`relative z-10 text-center text-[10px] font-semibold tracking-[0.08em] transition-colors duration-200 ${
-                lang === 'en'
-                  ? 'text-white'
-                  : scrolled
-                    ? 'text-[#666666]'
-                    : 'text-white/75'
+                lang === 'en' ? 'text-white' : 'text-[#666666]'
               }`}
             >
               ENG
@@ -172,11 +152,7 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
                 : UI_COPY.nav.openMenu[lang]
             }
             aria-expanded={mobileOpen}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border md:hidden cursor-pointer ${
-              scrolled
-                ? 'border-[#E5E5E5] bg-white text-[#111111]'
-                : 'border-white/35 bg-black/20 text-white'
-            }`}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E5E5] bg-white text-[#111111] md:hidden cursor-pointer"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
