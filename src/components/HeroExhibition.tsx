@@ -51,7 +51,7 @@ function HeroFramedPhoto({
         type="button"
         onClick={() => onSelectPhoto(photo)}
         aria-label={`${UI_COPY.hero.viewWork[lang]}: ${photo.title[lang]}`}
-        className="group relative inline-flex max-h-full max-w-full items-center justify-center bg-white p-2 shadow-[0_24px_60px_-18px_rgba(17,17,17,0.22),0_4px_16px_rgba(17,17,17,0.06)] ring-1 ring-black/[0.06] transition-shadow duration-500 hover:shadow-[0_28px_72px_-16px_rgba(17,17,17,0.28),0_6px_20px_rgba(17,17,17,0.08)] sm:p-3 cursor-pointer"
+        className="group relative inline-flex max-h-full max-w-full items-center justify-center rounded-[6px] bg-white/96 p-2 shadow-[0_24px_60px_-14px_rgba(17,17,17,0.32),0_6px_18px_rgba(17,17,17,0.10)] ring-1 ring-white/85 transition-shadow duration-500 hover:shadow-[0_30px_76px_-14px_rgba(17,17,17,0.38),0_8px_24px_rgba(17,17,17,0.12)] sm:p-2.5 cursor-pointer"
       >
         <img
           src={resolvedSrc || photo.blurDataUrl || ''}
@@ -60,7 +60,7 @@ function HeroFramedPhoto({
           decoding="async"
           fetchPriority={isFirst ? 'high' : 'auto'}
           onLoad={() => markImageLoaded(resolvedSrc)}
-          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
+          className="block h-auto max-h-[min(calc(46vh-96px),340px)] w-auto max-w-full rounded-[3px] object-contain select-none sm:max-h-[min(calc(56vh-120px),440px)] lg:max-h-[min(calc(100vh-280px),620px)]"
         />
 
         {/* Subtle hover-only expand cue on the frame corner (never obscures the photo) */}
@@ -217,7 +217,7 @@ export function HeroExhibition({
   const metaLabel = [current.location[lang], current.camera, current.lens]
     .filter(Boolean)
     .join(' · ')
-  const ambientBackdropUrl = current.blurDataUrl || resolvedCurrentSrc || ''
+  const ambientBackdropUrl = resolvedCurrentSrc || current.blurDataUrl || ''
   const currentCounter = String(safeIndex + 1).padStart(2, '0')
   const totalCounter = String(total).padStart(2, '0')
 
@@ -261,21 +261,32 @@ export function HeroExhibition({
       {/* Main Editorial Split Container */}
       <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-10 lg:px-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
-          {/* Adaptive Fine-Art Exhibition Stage (Top on Mobile, Right on Desktop) */}
+          {/* Adaptive Frosted-Glass Exhibition Stage (Top on Mobile, Right on Desktop) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
-            <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden border border-black/[0.06] bg-[#F1EFEA] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
-              {/* Ultra-subtle bright ambient palette wash behind the frame (never touches photo colors) */}
+            <div className="relative flex h-[46vh] min-h-[320px] max-h-[460px] w-full flex-col overflow-hidden rounded-2xl border border-white/75 bg-[#ECEAE4] shadow-[0_24px_60px_-24px_rgba(17,17,17,0.18),inset_0_1px_1px_rgba(255,255,255,0.9)] ring-1 ring-black/[0.06] sm:h-[56vh] sm:max-h-[560px] lg:h-[calc(100vh-148px)] lg:min-h-[520px] lg:max-h-[760px]">
+              {/* Vivid Crossfading Ambient Photo Layer Behind Frosted Glass */}
               {ambientBackdropUrl && (
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 overflow-hidden"
                 >
-                  <img
-                    src={ambientBackdropUrl}
-                    alt=""
-                    className="h-full w-full scale-125 object-cover opacity-[0.22] blur-3xl saturate-125 transition-opacity duration-700"
-                  />
-                  <div className="absolute inset-0 bg-[#F6F4F0]/72" />
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.img
+                      key={current.id}
+                      src={ambientBackdropUrl}
+                      alt=""
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 0.85 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 h-full w-full scale-115 object-cover blur-2xl saturate-150 brightness-105"
+                    />
+                  </AnimatePresence>
+
+                  {/* Translucent Frosted Glass Surface + Specular Light Reflection */}
+                  <div className="absolute inset-0 bg-white/36 backdrop-blur-2xl backdrop-saturate-150" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/55 via-white/12 to-white/28" />
+                  <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),inset_0_-1px_1px_rgba(17,17,17,0.06)]" />
                 </div>
               )}
 
@@ -292,10 +303,10 @@ export function HeroExhibition({
                 </AnimatePresence>
               </div>
 
-              {/* Quiet Stage Navigation Bar (Dedicated Footer Row — Never Overlaps Photo) */}
+              {/* Frosted-Glass Stage Navigation Bar (Dedicated Footer Row — Never Overlaps Photo) */}
               {total > 1 && (
                 <div className="relative z-20 flex shrink-0 items-center justify-between px-4 pb-3.5 sm:px-6 sm:pb-4">
-                  <span className="rounded-full bg-white/88 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#66635C] ring-1 ring-black/[0.06] backdrop-blur-xs">
+                  <span className="rounded-full border border-white/80 bg-white/68 px-3 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#222222] shadow-[0_4px_14px_rgba(17,17,17,0.08)] backdrop-blur-md">
                     {currentCounter} / {totalCounter}
                   </span>
 
@@ -304,7 +315,7 @@ export function HeroExhibition({
                       type="button"
                       onClick={() => void transitionTo(safeIndex - 1)}
                       aria-label={UI_COPY.lightbox.prev[lang]}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#222222] ring-1 ring-black/[0.08] backdrop-blur-xs transition-all hover:bg-[#111111] hover:text-white cursor-pointer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/70 text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.08)] backdrop-blur-md transition-all hover:border-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
                     </button>
@@ -312,7 +323,7 @@ export function HeroExhibition({
                       type="button"
                       onClick={() => void transitionTo(safeIndex + 1)}
                       aria-label={UI_COPY.lightbox.next[lang]}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#222222] ring-1 ring-black/[0.08] backdrop-blur-xs transition-all hover:bg-[#111111] hover:text-white cursor-pointer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-white/70 text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.08)] backdrop-blur-md transition-all hover:border-[#111111] hover:bg-[#111111] hover:text-white cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
                     </button>
