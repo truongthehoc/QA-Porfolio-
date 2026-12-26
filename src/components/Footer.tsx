@@ -76,7 +76,7 @@ export function Footer({
               onClick={handleGoHome}
               title={brand.name}
               aria-label={brand.name}
-              className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-85"
+              className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-85"
             >
               <BrandMark brand={brand} size="footer" />
             </a>

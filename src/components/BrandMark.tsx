@@ -44,8 +44,8 @@ export function BrandMark({ brand, size = 'nav' }: BrandMarkProps) {
 
   const logoClass =
     size === 'footer'
-      ? 'h-8 w-auto max-w-[48px] shrink-0 border-0 bg-transparent object-contain shadow-none outline-none sm:h-9'
-      : 'h-7 w-auto max-w-[40px] shrink-0 border-0 bg-transparent object-contain shadow-none outline-none sm:h-8'
+      ? 'h-12 w-auto max-w-[72px] shrink-0 border-0 bg-transparent object-contain shadow-none outline-none sm:h-14 sm:max-w-[84px]'
+      : 'h-11 w-auto max-w-[64px] shrink-0 border-0 bg-transparent object-contain shadow-none outline-none sm:h-12 sm:max-w-[72px]'
 
   const textClass =
     size === 'footer'

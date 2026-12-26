@@ -73,7 +73,7 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
           onClick={handleGoHome}
           title={brand.name}
           aria-label={brand.name}
-          className="group flex min-w-0 items-center gap-2.5 tracking-[0.16em]"
+          className="group flex min-w-0 items-center gap-1.5 tracking-[0.16em]"
         >
           <BrandMark brand={brand} size="nav" />
         </a>
