@@ -89,10 +89,15 @@ function PublicPortfolio() {
   const isMotionPlaying =
     state.settings.enableAutonomousMotion && !prefersReducedMotion
 
-  const heroPhotos = useMemo(() => {
-    const featured = state.photos.filter((p) => p.featuredInHero)
-    return featured.length > 0 ? featured : state.photos.slice(0, 6)
-  }, [state.photos])
+  const bannerPhotos = useMemo(() => {
+    const allowedIds = new Set(
+      state.categories
+        .filter((c) => c.visible || c.id === 'all')
+        .map((c) => c.id)
+    )
+    const visible = state.photos.filter((p) => allowedIds.has(p.category))
+    return visible.length > 0 ? visible : state.photos
+  }, [state.photos, state.categories])
 
   const selectedPhoto = useMemo(
     () => state.photos.find((p) => p.id === selectedPhotoId) ?? null,
@@ -115,18 +120,17 @@ function PublicPortfolio() {
       />
 
       <main>
-        {/* 1. Banner — Full-bleed 100vh Autonomous Exhibition Slider */}
+        {/* 1. Banner — Full-Width Dynamic Mirror Album Stage */}
         <HeroExhibition
-          photos={heroPhotos}
+          photos={bannerPhotos}
           lang={lang}
           isMotionPlaying={isMotionPlaying}
-          onSelectPhoto={(photo) => openLightbox(photo, false)}
+          onSelectPhoto={(photo, autoPlay = false) =>
+            openLightbox(photo, autoPlay)
+          }
         />
 
-        {/* 2. About — Circular Portrait, Bio & Stats */}
-        <AboutSection lang={lang} isMotionPlaying={isMotionPlaying} />
-
-        {/* 3. Works — Autonomous Kinetic Gallery & Filmstrip */}
+        {/* 2. Works — Dynamic Living Album (Auto Flow, Album Pages & Grid) */}
         <AutonomousGallery
           photos={state.photos}
           lang={lang}
@@ -135,6 +139,9 @@ function PublicPortfolio() {
           isMotionPlaying={isMotionPlaying}
           onSelectPhoto={openLightbox}
         />
+
+        {/* 3. About — Circular Portrait, Bio & Stats */}
+        <AboutSection lang={lang} isMotionPlaying={isMotionPlaying} />
       </main>
 
       <Footer

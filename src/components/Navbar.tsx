@@ -9,7 +9,7 @@ interface NavbarProps {
   onToggleLanguage: () => void
 }
 
-const NAV_IDS = ['trang-chu', 've-toi', 'tac-pham', 'lien-he'] as const
+const NAV_IDS = ['trang-chu', 'tac-pham', 've-toi', 'lien-he'] as const
 
 export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
   const { state } = usePortfolio()
@@ -20,8 +20,8 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
 
   const navLinks = [
     { id: 'trang-chu', href: '/', label: UI_COPY.nav.home[lang] },
-    { id: 've-toi', href: '#ve-toi', label: UI_COPY.nav.about[lang] },
     { id: 'tac-pham', href: '#tac-pham', label: UI_COPY.nav.works[lang] },
+    { id: 've-toi', href: '#ve-toi', label: UI_COPY.nav.about[lang] },
     { id: 'lien-he', href: '#lien-he', label: UI_COPY.nav.contact[lang] },
   ]
 

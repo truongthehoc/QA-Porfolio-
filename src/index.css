@@ -218,6 +218,103 @@
   will-change: transform;
 }
 
+/* ==========================================================================
+ * Dynamic Mirror Album ("Ánh gương") Reflections & Specular Light Sweeps
+ * ========================================================================== */
+
+@keyframes albumMirrorSweep {
+  0% {
+    transform: translate3d(-155%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(255%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes albumTimelineFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.album-mirror-gleam {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 26%,
+    rgba(255, 255, 255, 0.44) 47%,
+    rgba(255, 248, 236, 0.24) 55%,
+    rgba(255, 255, 255, 0.06) 72%,
+    transparent 100%
+  );
+  animation: albumMirrorSweep 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) 1.05s 1 both;
+  will-change: transform, opacity;
+}
+
+.album-mirror-reflection-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.16) 44%,
+    rgba(0, 0, 0, 0.03) 76%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.16) 44%,
+    rgba(0, 0, 0, 0.03) 76%,
+    transparent 100%
+  );
+}
+
+.album-mirror-floor {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(250, 249, 246, 0.68) 38%,
+    rgba(244, 241, 235, 0.92) 100%
+  );
+}
+
+.album-timeline-fill {
+  transform-origin: left center;
+  animation-name: albumTimelineFill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+/* Interactive diagonal mirror-glass glint across album & gallery cards on hover */
+.album-hover-glint {
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 32%,
+    rgba(255, 255, 255, 0.36) 50%,
+    rgba(255, 255, 255, 0.08) 66%,
+    transparent 100%
+  );
+  transform: translate3d(-150%, 0, 0) skewX(-22deg);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .album-hover-glint {
+  transform: translate3d(230%, 0, 0) skewX(-22deg);
+}
+
 /* Vertical rotated left-edge social strip (Novo signature) */
 .writing-vertical-rl {
   writing-mode: vertical-rl;
@@ -256,6 +353,8 @@
   .hero-photo-float,
   .hero-photo-sheen,
   .hero-glass-drift,
+  .album-mirror-gleam,
+  .album-timeline-fill,
   .smart-img-loading {
     animation: none;
   }

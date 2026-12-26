@@ -171,13 +171,13 @@ export function BannerSection({ onNotify }: BannerSectionProps) {
         <div>
           <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] text-[#C48F56] uppercase">
             <Sparkles className="h-3.5 w-3.5" />
-            TRÌNH CHIẾU ĐẦU TRANG (100VH HERO)
+            ALBUM ĐỘNG ĐẦU TRANG (DYNAMIC MIRROR BANNER)
           </div>
           <h3 className="mt-1.5 text-[20px] font-bold text-[#111111]">
-            Đang hiển thị {bannerPhotos.length} slide tự động chuyển động
+            Tự động chọn ngẫu nhiên từ {state.photos.length} tác phẩm ({bannerPhotos.length} ảnh nổi bật)
           </h3>
           <p className="mt-1 text-[13px] font-light text-[#666662]">
-            Thêm slide mới trực tiếp, chỉnh sửa tiêu đề/ảnh/mô tả song ngữ hoặc sắp xếp thứ tự trình chiếu.
+            Banner hiển thị ngẫu nhiên theo bố cục album động có hiệu ứng ánh gương (PC: 2–3 ảnh dọc hoặc 1–2 ảnh ngang mỗi lượt). Chỉnh tốc độ chuyển trang hoặc thêm tác phẩm mới tại đây.
           </p>
         </div>
 
