@@ -315,37 +315,37 @@ function getFrameSizingClasses(
       return {
         slotWrapper: 'flex min-w-0 flex-1 max-w-[33%] justify-center',
         image: isCenter
-          ? 'max-h-[min(calc(100vh-320px),490px)]'
-          : 'max-h-[min(calc(100vh-360px),445px)]',
+          ? 'max-h-[min(calc(100vh-285px),540px)]'
+          : 'max-h-[min(calc(100vh-325px),490px)]',
         staggerOffset: isCenter ? '-translate-y-1.5' : '',
       }
     }
     case 'portrait-duo':
       return {
-        slotWrapper: 'flex min-w-0 flex-1 max-w-[46%] justify-center',
+        slotWrapper: 'flex min-w-0 flex-1 max-w-[48%] justify-center',
         image:
-          'max-h-[min(calc(100dvh-290px),480px)] lg:max-h-[min(calc(100vh-305px),510px)]',
+          'max-h-[min(calc(100dvh-260px),520px)] lg:max-h-[min(calc(100vh-275px),555px)]',
         staggerOffset: '',
       }
     case 'landscape-duo':
       return {
         slotWrapper: 'flex min-w-0 flex-1 max-w-[49%] justify-center',
-        image: 'max-h-[min(calc(100vh-325px),430px)]',
+        image: 'max-h-[min(calc(100vh-295px),485px)]',
         staggerOffset: '',
       }
     case 'landscape-solo':
       return {
-        slotWrapper: 'flex min-w-0 w-full max-w-[1040px] justify-center',
+        slotWrapper: 'flex min-w-0 w-full max-w-[1360px] justify-center',
         image:
-          'max-h-[min(calc(100dvh-285px),520px)] lg:max-h-[min(calc(100vh-295px),535px)]',
+          'max-h-[min(calc(100dvh-255px),560px)] lg:max-h-[min(calc(100vh-265px),590px)]',
         staggerOffset: '',
       }
     case 'portrait-solo':
     default:
       return {
-        slotWrapper: 'flex min-w-0 w-full max-w-[680px] justify-center',
+        slotWrapper: 'flex min-w-0 w-full max-w-[760px] justify-center',
         image:
-          'max-h-[min(calc(100dvh-275px),540px)] sm:max-h-[min(calc(100dvh-285px),560px)] lg:max-h-[min(calc(100vh-295px),535px)]',
+          'max-h-[min(calc(100dvh-250px),580px)] sm:max-h-[min(calc(100dvh-260px),590px)] lg:max-h-[min(calc(100vh-265px),590px)]',
         staggerOffset: '',
       }
   }
@@ -747,26 +747,66 @@ export function HeroExhibition({
 
   const spreadContainerClass =
     currentSpread.layout === 'portrait-trio'
-      ? 'flex w-full max-w-[1320px] items-end justify-center gap-4 lg:gap-6 xl:gap-8'
+      ? 'flex w-full max-w-[1720px] items-end justify-center gap-4 lg:gap-7 xl:gap-10'
       : currentSpread.layout === 'portrait-duo'
-        ? 'flex w-full max-w-[1120px] items-end justify-center gap-5 sm:gap-8 lg:gap-12'
+        ? 'flex w-full max-w-[1440px] items-end justify-center gap-6 sm:gap-9 lg:gap-14'
         : currentSpread.layout === 'landscape-duo'
-          ? 'flex w-full max-w-[1360px] items-end justify-center gap-5 lg:gap-7 xl:gap-9'
-          : 'flex w-full max-w-[1080px] items-end justify-center'
+          ? 'flex w-full max-w-[1760px] items-end justify-center gap-5 lg:gap-8 xl:gap-10'
+          : 'flex w-full max-w-[1480px] items-end justify-center'
 
   return (
     <section
       id="trang-chu"
-      className="relative flex w-full flex-col overflow-hidden border-b border-[#EAE7E1] bg-[#FAF9F6] pt-[84px] pb-3 sm:pb-5 lg:h-screen lg:min-h-[650px] lg:max-h-[960px] lg:pb-6"
+      className="relative flex min-h-[calc(100dvh-40px)] w-full flex-col overflow-hidden border-b border-[#EAE7E1] bg-[#ECEAE4] pt-[84px] sm:min-h-[calc(100dvh-24px)] lg:h-screen lg:min-h-[660px] lg:max-h-[1040px]"
       onMouseEnter={() => setIsPausedByHover(true)}
       onMouseLeave={() => {
         setIsPausedByHover(false)
         setHoveredPhoto(null)
       }}
     >
+      {/* Full-Bleed Edge-to-Edge Frosted-Glass Atmospheric Backdrop */}
+      {ambientBackdropUrl && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.img
+              key={activeFocus.id}
+              src={ambientBackdropUrl}
+              alt=""
+              initial={{ opacity: 0, scale: 1.09 }}
+              animate={{ opacity: 0.88, scale: 1.04 }}
+              exit={{ opacity: 0, scale: 1.01 }}
+              transition={{ duration: 1.35, ease: ENTER_EASE }}
+              className={`absolute inset-0 h-full w-full object-cover blur-[6px] saturate-125 brightness-104 ${
+                isMotionPlaying ? 'hero-glass-drift' : ''
+              }`}
+              style={
+                isMotionPlaying
+                  ? { animationPlayState: isPaused ? 'paused' : 'running' }
+                  : undefined
+              }
+            />
+          </AnimatePresence>
+
+          {/* Soft Optical Pearl-Glass Veil */}
+          <div className="absolute inset-0 bg-white/30 backdrop-blur-[14px] backdrop-saturate-125" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/44 via-white/14 to-white/36" />
+
+          {/* Subtle Top Gallery Light Shaft */}
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/50 to-transparent" />
+
+          {/* Full-Width Polished Mirror Floor Horizon Plane */}
+          <div className="album-mirror-floor absolute inset-x-0 bottom-0 h-[27%] border-t border-white/75 sm:h-[26%] lg:h-[26%]">
+            <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-white/95 to-transparent" />
+          </div>
+        </div>
+      )}
+
       {/* Left-Edge Vertical Social Strip (Ultra-Wide Desktop Only) */}
-      <div className="absolute left-3.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center 2xl:flex">
-        <div className="writing-vertical-rl flex items-center gap-4 text-[10.5px] font-medium tracking-[0.2em] text-[#7D7A72]">
+      <div className="absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center 2xl:flex">
+        <div className="writing-vertical-rl flex items-center gap-4 text-[10.5px] font-medium tracking-[0.2em] text-[#55514B]">
           <a
             href={brand.instagram}
             target="_blank"
@@ -794,138 +834,94 @@ export function HeroExhibition({
         </div>
       </div>
 
-      {/* Full-Width Crystalline Mirror Album Stage */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-3.5 sm:px-7 lg:px-12">
-        <div className="relative flex h-[calc(100dvh-146px)] min-h-[490px] max-h-[820px] w-full flex-1 flex-col overflow-hidden rounded-2xl border border-white/80 bg-[#ECEAE4] shadow-[0_26px_70px_-26px_rgba(17,17,17,0.20),inset_0_1px_1px_rgba(255,255,255,0.92)] ring-1 ring-black/[0.06] sm:h-[calc(100dvh-154px)] lg:h-full lg:max-h-none">
-          {/* Dynamic Frosted-Glass Atmospheric Backdrop */}
-          {ambientBackdropUrl && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden"
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.img
-                  key={activeFocus.id}
-                  src={ambientBackdropUrl}
-                  alt=""
-                  initial={{ opacity: 0, scale: 1.09 }}
-                  animate={{ opacity: 0.88, scale: 1.04 }}
-                  exit={{ opacity: 0, scale: 1.01 }}
-                  transition={{ duration: 1.35, ease: ENTER_EASE }}
-                  className={`absolute inset-0 h-full w-full object-cover blur-[6px] saturate-125 brightness-104 ${
-                    isMotionPlaying ? 'hero-glass-drift' : ''
-                  }`}
-                  style={
-                    isMotionPlaying
-                      ? { animationPlayState: isPaused ? 'paused' : 'running' }
-                      : undefined
-                  }
-                />
+      {/* Full-Width Stage Inner Flex Column */}
+      <div className="relative z-10 flex w-full flex-1 flex-col">
+        {/* Top Editorial Album Header Strip */}
+        <div className="relative z-20 flex w-full shrink-0 items-center justify-between gap-4 px-4 pt-3.5 pb-1 sm:px-8 sm:pt-4 lg:px-12 lg:pt-5 xl:px-16">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden h-[1.5px] w-6 shrink-0 bg-[#C48F56] sm:inline-block" />
+            <div className="min-w-0">
+              <p className="text-[9.5px] font-semibold tracking-[0.22em] text-[#8F602B] uppercase sm:text-[10px]">
+                {UI_COPY.hero.dynamicAlbumBadge[lang]}
+                {focusCategoryLabel ? ` · ${focusCategoryLabel}` : ''}
+              </p>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.h1
+                  key={`${activeFocus.id}-${lang}`}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.28, ease: ENTER_EASE }}
+                  className="truncate text-[16px] leading-snug font-bold tracking-[-0.015em] text-[#111111] sm:text-[19px] lg:text-[22px]"
+                >
+                  {activeFocus.title[lang]}
+                </motion.h1>
               </AnimatePresence>
-
-              {/* Soft Optical Pearl-Glass Veil */}
-              <div className="absolute inset-0 bg-white/30 backdrop-blur-[14px] backdrop-saturate-125" />
-              <div className="absolute inset-0 bg-gradient-to-b from-white/42 via-white/14 to-white/38" />
-
-              {/* Subtle Top Gallery Light Shaft */}
-              <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white/45 to-transparent" />
-
-              {/* Polished Mirror Floor Horizon Plane */}
-              <div className="album-mirror-floor absolute inset-x-0 bottom-0 h-[30%] border-t border-white/70 sm:h-[29%] lg:h-[28%]">
-                <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-white/95 to-transparent" />
-              </div>
-
-              {/* Crisp Inner Glass Rim */}
-              <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.82),inset_0_-1px_1px_rgba(17,17,17,0.06)]" />
-            </div>
-          )}
-
-          {/* Top Editorial Album Header Strip */}
-          <div className="relative z-20 flex shrink-0 items-center justify-between gap-4 px-4 pt-3.5 pb-1 sm:px-6 sm:pt-4 lg:px-8 lg:pt-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="hidden h-[1.5px] w-6 shrink-0 bg-[#C48F56] sm:inline-block" />
-              <div className="min-w-0">
-                <p className="text-[9.5px] font-semibold tracking-[0.22em] text-[#8F602B] uppercase sm:text-[10px]">
-                  {UI_COPY.hero.dynamicAlbumBadge[lang]}
-                  {focusCategoryLabel ? ` · ${focusCategoryLabel}` : ''}
-                </p>
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.h1
-                    key={`${activeFocus.id}-${lang}`}
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.28, ease: ENTER_EASE }}
-                    className="truncate text-[16px] leading-snug font-bold tracking-[-0.015em] text-[#111111] sm:text-[19px] lg:text-[22px]"
-                  >
-                    {activeFocus.title[lang]}
-                  </motion.h1>
-                </AnimatePresence>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden rounded-full border border-white/80 bg-white/62 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#3A3732] uppercase shadow-[0_2px_10px_rgba(17,17,17,0.06)] backdrop-blur-md sm:inline-flex">
-                {layoutPillText}
-              </span>
-              <button
-                type="button"
-                onClick={() => onSelectPhoto(activeFocus, true)}
-                className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-[#111111]/88 px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.15em] text-white uppercase shadow-xs backdrop-blur-md transition-colors hover:bg-[#C48F56] lg:inline-flex cursor-pointer"
-              >
-                <Maximize2 className="h-3 w-3" strokeWidth={2} />
-                <span>{UI_COPY.hero.fullscreen[lang]}</span>
-              </button>
             </div>
           </div>
 
-          {/* Multi-Photo Orientation-Aware Mirror Stage */}
-          <div className="relative z-10 min-h-0 w-full flex-1">
-            <AnimatePresence initial={false}>
-              <motion.div
-                key={currentSpread.id}
-                variants={{
-                  initial: { opacity: 1 },
-                  animate: { opacity: 1 },
-                  exit: {
-                    opacity: 1,
-                    transition: { when: 'afterChildren' },
-                  },
-                }}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className="absolute inset-0 flex items-center justify-center px-4 pt-2 pb-1 sm:px-7 lg:px-10"
-              >
-                <div className={spreadContainerClass}>
-                  {currentSpread.photos.map((photo, slotIdx) => {
-                    const catLabel =
-                      categories.find((c) => c.id === photo.category)
-                        ?.shortLabel[lang] ?? ''
-                    return (
-                      <MirrorAlbumFrame
-                        key={`${currentSpread.id}-${photo.id}`}
-                        photo={photo}
-                        categoryLabel={catLabel}
-                        lang={lang}
-                        layout={currentSpread.layout}
-                        slotIndex={slotIdx}
-                        isFirstSpread={cycleKey === 0}
-                        isMotionPlaying={isMotionPlaying}
-                        isPaused={isPaused}
-                        transitionPreset={transitionPreset}
-                        onHoverPhoto={setHoveredPhoto}
-                        onSelectPhoto={(p) => onSelectPhoto(p, false)}
-                      />
-                    )
-                  })}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden rounded-full border border-white/80 bg-white/62 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#3A3732] uppercase shadow-[0_2px_10px_rgba(17,17,17,0.06)] backdrop-blur-md sm:inline-flex">
+              {layoutPillText}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectPhoto(activeFocus, true)}
+              className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-[#111111]/88 px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.15em] text-white uppercase shadow-xs backdrop-blur-md transition-colors hover:bg-[#C48F56] lg:inline-flex cursor-pointer"
+            >
+              <Maximize2 className="h-3 w-3" strokeWidth={2} />
+              <span>{UI_COPY.hero.fullscreen[lang]}</span>
+            </button>
           </div>
+        </div>
 
-          {/* Dedicated Bottom Frosted-Glass Album Control Bar */}
-          <div className="relative z-20 flex shrink-0 items-center justify-between gap-2 px-4 pb-3.5 pt-1 sm:gap-3 sm:px-6 sm:pb-4 lg:px-8 lg:pb-5">
+        {/* Multi-Photo Orientation-Aware Mirror Stage */}
+        <div className="relative z-10 min-h-0 w-full flex-1">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={currentSpread.id}
+              variants={{
+                initial: { opacity: 1 },
+                animate: { opacity: 1 },
+                exit: {
+                  opacity: 1,
+                  transition: { when: 'afterChildren' },
+                },
+              }}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="absolute inset-0 flex items-center justify-center px-4 pt-2 pb-1 sm:px-8 lg:px-12 xl:px-16"
+            >
+              <div className={spreadContainerClass}>
+                {currentSpread.photos.map((photo, slotIdx) => {
+                  const catLabel =
+                    categories.find((c) => c.id === photo.category)
+                      ?.shortLabel[lang] ?? ''
+                  return (
+                    <MirrorAlbumFrame
+                      key={`${currentSpread.id}-${photo.id}`}
+                      photo={photo}
+                      categoryLabel={catLabel}
+                      lang={lang}
+                      layout={currentSpread.layout}
+                      slotIndex={slotIdx}
+                      isFirstSpread={cycleKey === 0}
+                      isMotionPlaying={isMotionPlaying}
+                      isPaused={isPaused}
+                      transitionPreset={transitionPreset}
+                      onHoverPhoto={setHoveredPhoto}
+                      onSelectPhoto={(p) => onSelectPhoto(p, false)}
+                    />
+                  )
+                })}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Dedicated Full-Width Bottom Frosted-Glass Album Control Bar */}
+        <div className="relative z-20 flex w-full shrink-0 items-center justify-between gap-2 px-4 pt-1 pb-16 sm:gap-3 sm:px-8 sm:pb-16 lg:px-12 lg:pb-6 xl:px-16">
             {/* Left: Spread Counter & Story Excerpt */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="shrink-0 whitespace-nowrap rounded-full border border-white/85 bg-white/76 px-3 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.07)] backdrop-blur-md tabular-nums">
@@ -1041,7 +1037,6 @@ export function HeroExhibition({
               </div>
             )}
           </div>
-        </div>
       </div>
 
       {/* Mobile Floating Bottom Album Bar */}
