@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { UI_COPY, type Language } from '../data/portfolio'
 import { usePortfolio } from '../context/PortfolioContext'
+import { BrandMark } from './BrandMark'
 
 interface NavbarProps {
   lang: Language
@@ -74,10 +75,7 @@ export function Navbar({ lang, onToggleLanguage }: NavbarProps) {
           aria-label={brand.name}
           className="group flex min-w-0 items-center gap-2.5 tracking-[0.16em]"
         >
-          <span className="max-w-[190px] truncate text-[19px] font-bold text-[#B56B27] uppercase transition-colors duration-300 sm:max-w-[340px] sm:text-[21px] lg:max-w-none">
-            {brand.name}
-          </span>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C48F56]" />
+          <BrandMark brand={brand} size="nav" />
         </a>
 
         {/* Desktop Uppercase Navigation + VIE/ENG Toggle Switch */}

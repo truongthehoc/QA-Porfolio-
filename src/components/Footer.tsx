@@ -6,6 +6,7 @@ import {
 } from '../data/portfolio'
 import { usePortfolio } from '../context/PortfolioContext'
 import { SmartImage } from './SmartImage'
+import { BrandMark } from './BrandMark'
 
 interface FooterProps {
   lang: Language
@@ -73,10 +74,11 @@ export function Footer({
             <a
               href="/"
               onClick={handleGoHome}
-              className="inline-flex items-center gap-2 text-[26px] font-bold tracking-[0.14em] text-[#B56B27] uppercase transition-opacity hover:opacity-85"
+              title={brand.name}
+              aria-label={brand.name}
+              className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-85"
             >
-              {brand.name}
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C48F56]" />
+              <BrandMark brand={brand} size="footer" />
             </a>
             <p className="mt-4 max-w-xs text-[13.5px] leading-[1.8] font-light text-[#666666]">
               {brand.tagline[lang]}

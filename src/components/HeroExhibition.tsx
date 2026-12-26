@@ -736,12 +736,6 @@ export function HeroExhibition({
   const activeFocus = focusedPhoto ?? leadPhoto
   const focusCategoryLabel =
     categories.find((c) => c.id === activeFocus.category)?.shortLabel[lang] ?? ''
-  const spreadCount = currentSpread.photos.length
-  const layoutPillText = `${spreadCount} ${
-    currentSpread.orientation === 'landscape'
-      ? UI_COPY.hero.landscapeFrame[lang]
-      : UI_COPY.hero.portraitFrame[lang]
-  }`
   const currentCounter = String(safeIndex + 1).padStart(2, '0')
   const totalCounter = String(totalSpreads).padStart(2, '0')
 
@@ -859,20 +853,6 @@ export function HeroExhibition({
               </AnimatePresence>
             </div>
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden rounded-full border border-white/80 bg-white/62 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#3A3732] uppercase shadow-[0_2px_10px_rgba(17,17,17,0.06)] backdrop-blur-md sm:inline-flex">
-              {layoutPillText}
-            </span>
-            <button
-              type="button"
-              onClick={() => onSelectPhoto(activeFocus, true)}
-              className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-[#111111]/88 px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.15em] text-white uppercase shadow-xs backdrop-blur-md transition-colors hover:bg-[#C48F56] lg:inline-flex cursor-pointer"
-            >
-              <Maximize2 className="h-3 w-3" strokeWidth={2} />
-              <span>{UI_COPY.hero.fullscreen[lang]}</span>
-            </button>
-          </div>
         </div>
 
         {/* Multi-Photo Orientation-Aware Mirror Stage */}
@@ -926,10 +906,6 @@ export function HeroExhibition({
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="shrink-0 whitespace-nowrap rounded-full border border-white/85 bg-white/76 px-3 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.07)] backdrop-blur-md tabular-nums">
                 {currentCounter} / {totalCounter}
-              </span>
-
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-white/75 bg-white/68 px-2.5 py-1 text-[9.5px] font-semibold tracking-[0.12em] text-[#5B564D] uppercase backdrop-blur-md sm:hidden">
-                {layoutPillText}
               </span>
 
               <p className="hidden max-w-[340px] truncate text-[12px] font-normal text-[#4C4842] xl:block">
