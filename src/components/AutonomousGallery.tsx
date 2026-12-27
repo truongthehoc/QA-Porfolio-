@@ -356,20 +356,28 @@ export function AutonomousGallery({
     return photos.filter((p) => p.category === activeCategory)
   }, [photos, activeCategory, visibleCategories])
 
-  const { rowOne, rowTwo } = useMemo(() => {
-    if (filteredPhotos.length <= 4) {
+  const { rowOne, rowTwo, rowThree } = useMemo(() => {
+    const count = filteredPhotos.length
+    if (count <= 6) {
+      const shift = (arr: PhotoItem[], offset: number) =>
+        arr.length === 0
+          ? arr
+          : [...arr.slice(offset % arr.length), ...arr.slice(0, offset % arr.length)]
       return {
         rowOne: filteredPhotos,
         rowTwo: [...filteredPhotos].reverse(),
+        rowThree: shift(filteredPhotos, Math.ceil(count / 2)),
       }
     }
     const first: PhotoItem[] = []
     const second: PhotoItem[] = []
+    const third: PhotoItem[] = []
     filteredPhotos.forEach((photo, idx) => {
-      if (idx % 2 === 0) first.push(photo)
-      else second.push(photo)
+      if (idx % 3 === 0) first.push(photo)
+      else if (idx % 3 === 1) second.push(photo)
+      else third.push(photo)
     })
-    return { rowOne: first, rowTwo: second }
+    return { rowOne: first, rowTwo: second, rowThree: third }
   }, [filteredPhotos])
 
   const albumPages = useMemo(
@@ -463,7 +471,7 @@ export function AutonomousGallery({
           </div>
         </div>
       ) : viewMode === 'flow' ? (
-        <div className="space-y-5 pb-20 sm:space-y-7 sm:pb-24">
+        <div className="space-y-4 pb-20 sm:space-y-6 sm:pb-24">
           <KineticTrack
             key={`track-1-${activeCategory}`}
             items={rowOne}
@@ -481,6 +489,16 @@ export function AutonomousGallery({
             lang={lang}
             direction="right"
             baseSpeedPxPerSec={26}
+            isMotionPlaying={isMotionPlaying}
+            onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
+          />
+          <KineticTrack
+            key={`track-3-${activeCategory}`}
+            items={rowThree}
+            categories={state.categories}
+            lang={lang}
+            direction="left"
+            baseSpeedPxPerSec={30}
             isMotionPlaying={isMotionPlaying}
             onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
           />
