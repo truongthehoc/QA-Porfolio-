@@ -324,7 +324,7 @@ function getFrameSizingClasses(
       return {
         slotWrapper: 'flex min-w-0 flex-1 max-w-[48%] justify-center',
         image:
-          'max-h-[min(calc(100dvh-260px),520px)] lg:max-h-[min(calc(100vh-275px),555px)]',
+          'max-h-[min(calc(100dvh-290px),500px)] sm:max-h-[min(calc(100dvh-260px),520px)] lg:max-h-[min(calc(100vh-275px),555px)]',
         staggerOffset: '',
       }
     case 'landscape-duo':
@@ -337,7 +337,7 @@ function getFrameSizingClasses(
       return {
         slotWrapper: 'flex min-w-0 w-full max-w-[1360px] justify-center',
         image:
-          'max-h-[min(calc(100dvh-255px),560px)] lg:max-h-[min(calc(100vh-265px),590px)]',
+          'max-h-[min(calc(100dvh-290px),520px)] sm:max-h-[min(calc(100dvh-255px),560px)] lg:max-h-[min(calc(100vh-265px),590px)]',
         staggerOffset: '',
       }
     case 'portrait-solo':
@@ -345,7 +345,7 @@ function getFrameSizingClasses(
       return {
         slotWrapper: 'flex min-w-0 w-full max-w-[760px] justify-center',
         image:
-          'max-h-[min(calc(100dvh-250px),580px)] sm:max-h-[min(calc(100dvh-260px),590px)] lg:max-h-[min(calc(100vh-265px),590px)]',
+          'max-h-[min(calc(100dvh-280px),520px)] sm:max-h-[min(calc(100dvh-260px),590px)] lg:max-h-[min(calc(100vh-265px),590px)]',
         staggerOffset: '',
       }
   }
@@ -480,7 +480,7 @@ function MirrorAlbumFrame({
         {/* Real Inverted Mirror Reflection ("Ánh Gương") Underneath Frame */}
         <div
           aria-hidden="true"
-          className="album-mirror-reflection-mask pointer-events-none relative mt-[1px] h-[44px] w-full shrink-0 overflow-hidden rounded-t-lg transition-all duration-500 group-hover:translate-y-1 group-hover:opacity-75 sm:h-[58px] lg:h-[72px]"
+          className="album-mirror-reflection-mask pointer-events-none relative mt-[1px] h-[36px] w-full shrink-0 overflow-hidden rounded-t-lg transition-all duration-500 group-hover:translate-y-1 group-hover:opacity-75 sm:h-[58px] lg:h-[72px]"
         >
           {resolvedSrc && (
             <img
@@ -856,7 +856,29 @@ export function HeroExhibition({
         </div>
 
         {/* Multi-Photo Orientation-Aware Mirror Stage */}
-        <div className="relative z-10 min-h-0 w-full flex-1">
+        <div className="relative z-10 min-h-0 w-full flex-1 overflow-hidden sm:overflow-visible">
+          {/* Mobile Symmetrical Left / Right Navigation Arrows */}
+          {totalSpreads > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => void transitionToIndex(safeIndex - 1)}
+                aria-label={UI_COPY.lightbox.prev[lang]}
+                className="absolute left-2.5 top-[46%] z-20 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/85 bg-white/80 text-[#111111] shadow-[0_4px_16px_rgba(17,17,17,0.12)] backdrop-blur-md transition-all active:scale-95 sm:hidden cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                onClick={() => void transitionToIndex(safeIndex + 1)}
+                aria-label={UI_COPY.lightbox.next[lang]}
+                className="absolute right-2.5 top-[46%] z-20 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/85 bg-white/80 text-[#111111] shadow-[0_4px_16px_rgba(17,17,17,0.12)] backdrop-blur-md transition-all active:scale-95 sm:hidden cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </>
+          )}
+
           <AnimatePresence initial={false}>
             <motion.div
               key={currentSpread.id}
@@ -871,7 +893,7 @@ export function HeroExhibition({
               initial="initial"
               animate="animate"
               exit="exit"
-              className="absolute inset-0 flex items-center justify-center px-4 pt-2 pb-1 sm:px-8 lg:px-12 xl:px-16"
+              className="absolute inset-0 flex items-end justify-center px-12 pt-3 pb-[66px] sm:items-center sm:px-8 sm:pt-2 sm:pb-1 lg:px-12 xl:px-16"
             >
               <div className={spreadContainerClass}>
                 {currentSpread.photos.map((photo, slotIdx) => {
@@ -900,8 +922,8 @@ export function HeroExhibition({
           </AnimatePresence>
         </div>
 
-        {/* Dedicated Full-Width Bottom Frosted-Glass Album Control Bar */}
-        <div className="relative z-20 flex w-full shrink-0 items-center justify-between gap-2 px-4 pt-1 pb-16 sm:gap-3 sm:px-8 sm:pb-16 lg:px-12 lg:pb-6 xl:px-16">
+        {/* Dedicated Full-Width Bottom Frosted-Glass Album Control Bar (Hidden on Mobile) */}
+        <div className="relative z-20 hidden w-full shrink-0 items-center justify-between gap-3 px-8 pt-1 pb-16 sm:flex lg:px-12 lg:pb-6 xl:px-16">
             {/* Left: Spread Counter & Story Excerpt */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="shrink-0 whitespace-nowrap rounded-full border border-white/85 bg-white/76 px-3 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.07)] backdrop-blur-md tabular-nums">
