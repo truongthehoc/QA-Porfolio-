@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-script: "Dancing Script", cursive;
 
   --color-canvas: #FFFFFF;
   --color-surface: #F0F0F0;
