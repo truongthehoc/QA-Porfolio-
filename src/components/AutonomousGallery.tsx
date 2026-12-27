@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Play, Shuffle } from 'lucide-react'
+import { BookOpen, LayoutGrid, Play, Rows3, Shuffle } from 'lucide-react'
 import {
   UI_COPY,
   type Language,
@@ -334,11 +334,12 @@ export function AutonomousGallery({
   photos,
   lang,
   activeCategory,
-  onCategoryChange,
+  onCategoryChange: _onCategoryChange,
   isMotionPlaying,
   onSelectPhoto,
 }: AutonomousGalleryProps) {
   const { state } = usePortfolio()
+  const [viewMode, setViewMode] = useState<'flow' | 'album' | 'grid'>('flow')
   const [albumShuffleSeed, setAlbumShuffleSeed] = useState(1)
 
   const visibleCategories = useMemo(
@@ -354,6 +355,22 @@ export function AutonomousGallery({
     if (activeCategory === 'all') return visiblePhotos
     return photos.filter((p) => p.category === activeCategory)
   }, [photos, activeCategory, visibleCategories])
+
+  const { rowOne, rowTwo } = useMemo(() => {
+    if (filteredPhotos.length <= 4) {
+      return {
+        rowOne: filteredPhotos,
+        rowTwo: [...filteredPhotos].reverse(),
+      }
+    }
+    const first: PhotoItem[] = []
+    const second: PhotoItem[] = []
+    filteredPhotos.forEach((photo, idx) => {
+      if (idx % 2 === 0) first.push(photo)
+      else second.push(photo)
+    })
+    return { rowOne: first, rowTwo: second }
+  }, [filteredPhotos])
 
   const albumPages = useMemo(
     () =>
@@ -380,55 +397,61 @@ export function AutonomousGallery({
           <div className="mx-auto mt-4 h-[2px] w-11 bg-[#C48F56]" />
         </div>
 
-        {/* Category Filter Tabs (Copper-Bronze Active State) */}
-        <div className="mt-10 mb-12 flex flex-col items-center justify-center gap-5">
-          <div
-            role="tablist"
-            aria-label={UI_COPY.works.filterLabel[lang]}
-            className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3"
-          >
-            {visibleCategories.map((category) => {
-              const isActive = activeCategory === category.id
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onCategoryChange(category.id)}
-                  className={`relative pb-2 text-[12px] font-semibold tracking-[0.14em] uppercase transition-colors duration-300 cursor-pointer ${
-                    isActive
-                      ? 'text-[#B56B27]'
-                      : 'text-[#777777] hover:text-[#B56B27]'
-                  }`}
-                >
-                  {category.shortLabel[lang]}
-                  {isActive && (
-                    <motion.span
-                      layoutId="worksActiveUnderline"
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C48F56]"
-                    />
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          {filteredPhotos.length > 1 && (
+        {/* Dynamic Album View Switcher (Category Filter Tabs Hidden, Bronze Active Pill) */}
+        <div className="mt-8 mb-11 flex flex-wrap items-center justify-center gap-2.5">
+          {viewMode === 'album' && filteredPhotos.length > 1 && (
             <button
               type="button"
               onClick={() => setAlbumShuffleSeed((s) => s + 1)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#C48F56] bg-[#C48F56] px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-white uppercase shadow-[0_4px_14px_rgba(196,143,86,0.28)] transition-colors hover:border-[#B56B27] hover:bg-[#B56B27] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD8CC] bg-[#FAF8F4] px-3.5 py-2 text-[11px] font-semibold tracking-[0.06em] text-[#8F602B] uppercase whitespace-nowrap transition-colors hover:border-[#C48F56] hover:bg-[#C48F56] hover:text-white cursor-pointer"
             >
               <Shuffle className="h-3.5 w-3.5" strokeWidth={2} />
               {UI_COPY.works.shufflePages[lang]}
             </button>
           )}
+
+          <div className="inline-flex max-w-full items-center rounded-full border border-[#E5E5E5] bg-[#F7F7F7] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('flow')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-medium tracking-[0.05em] uppercase whitespace-nowrap transition-all sm:px-4 sm:text-[11px] sm:tracking-[0.06em] cursor-pointer ${
+                viewMode === 'flow'
+                  ? 'bg-[#C48F56] text-white shadow-[0_2px_10px_rgba(196,143,86,0.3)]'
+                  : 'text-[#666666] hover:text-[#B56B27]'
+              }`}
+            >
+              <Rows3 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              {UI_COPY.works.autoFlow[lang]}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('album')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-medium tracking-[0.05em] uppercase whitespace-nowrap transition-all sm:px-4 sm:text-[11px] sm:tracking-[0.06em] cursor-pointer ${
+                viewMode === 'album'
+                  ? 'bg-[#C48F56] text-white shadow-[0_2px_10px_rgba(196,143,86,0.3)]'
+                  : 'text-[#666666] hover:text-[#B56B27]'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              {UI_COPY.works.albumSpreads[lang]}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10.5px] font-medium tracking-[0.05em] uppercase whitespace-nowrap transition-all sm:px-4 sm:text-[11px] sm:tracking-[0.06em] cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-[#C48F56] text-white shadow-[0_2px_10px_rgba(196,143,86,0.3)]'
+                  : 'text-[#666666] hover:text-[#B56B27]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              {UI_COPY.works.gridView[lang]}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Album Area (Clean Album-Only Layout, No Text Info) */}
+      {/* Main Works Area */}
       {filteredPhotos.length === 0 ? (
         <div className="mx-auto max-w-[1360px] px-6 pb-20 text-center sm:px-10 sm:pb-24 lg:px-14">
           <div className="border border-dashed border-[#E2E2DC] bg-[#FAFAFA] px-6 py-16">
@@ -439,9 +462,38 @@ export function AutonomousGallery({
             </p>
           </div>
         </div>
-      ) : (
+      ) : viewMode === 'flow' ? (
+        <div className="space-y-5 pb-20 sm:space-y-7 sm:pb-24">
+          <KineticTrack
+            key={`track-1-${activeCategory}`}
+            items={rowOne}
+            categories={state.categories}
+            lang={lang}
+            direction="left"
+            baseSpeedPxPerSec={34}
+            isMotionPlaying={isMotionPlaying}
+            onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
+          />
+          <KineticTrack
+            key={`track-2-${activeCategory}`}
+            items={rowTwo}
+            categories={state.categories}
+            lang={lang}
+            direction="right"
+            baseSpeedPxPerSec={26}
+            isMotionPlaying={isMotionPlaying}
+            onSelectPhoto={(photo) => onSelectPhoto(photo, false)}
+          />
+        </div>
+      ) : viewMode === 'album' ? (
         <div className="mx-auto max-w-[1360px] space-y-10 px-5 pb-20 sm:space-y-14 sm:px-10 sm:pb-24 lg:px-14">
           {albumPages.map((spread, pageIdx) => {
+            const pageNum = String(pageIdx + 1).padStart(2, '0')
+            const layoutLabel = `${spread.photos.length} ${
+              spread.orientation === 'landscape'
+                ? UI_COPY.hero.landscapeFrame[lang]
+                : UI_COPY.hero.portraitFrame[lang]
+            }`
             const gridColsClass =
               spread.layout === 'portrait-trio'
                 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
@@ -459,68 +511,172 @@ export function AutonomousGallery({
                 transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                 className="relative overflow-hidden rounded-2xl border border-[#EAE6DF] bg-gradient-to-b from-[#FAF9F6] via-[#F7F5F0] to-[#F1EEE7] p-5 shadow-[0_18px_48px_-28px_rgba(17,17,17,0.18)] sm:p-8 lg:p-10"
               >
+                {/* Album Sheet Header */}
+                <div className="mb-6 flex items-center justify-between gap-4 border-b border-[#E7E2D8] pb-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="h-[1.5px] w-6 bg-[#C48F56]" />
+                    <span className="text-[11px] font-semibold tracking-[0.2em] text-[#8F602B] uppercase tabular-nums">
+                      {UI_COPY.hero.spreadLabel[lang]} {pageNum}
+                    </span>
+                  </div>
+                  <span className="rounded-full border border-[#E4DDD0] bg-white/80 px-3 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#6A645B] uppercase">
+                    {layoutLabel}
+                  </span>
+                </div>
+
                 {/* Orientation-Aware Album Photos */}
                 <div className={`grid items-end gap-6 lg:gap-8 ${gridColsClass}`}>
-                  {spread.photos.map((photo, slotIdx) => (
-                    <article
-                      key={photo.id}
-                      onClick={() => onSelectPhoto(photo, false)}
-                      className={`group flex cursor-pointer flex-col items-center ${
-                        spread.layout === 'portrait-trio' && slotIdx === 1
-                          ? 'lg:-translate-y-2'
-                          : ''
-                      }`}
-                    >
-                      <div className="relative w-full overflow-hidden rounded-xl bg-[#EAE8E3] shadow-[0_18px_40px_-16px_rgba(17,17,17,0.28)] ring-1 ring-white/80 transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-14px_rgba(17,17,17,0.34)]">
+                  {spread.photos.map((photo, slotIdx) => {
+                    const catLabel =
+                      state.categories.find((c) => c.id === photo.category)
+                        ?.shortLabel[lang] ?? ''
+                    return (
+                      <article
+                        key={photo.id}
+                        onClick={() => onSelectPhoto(photo, false)}
+                        className={`group flex cursor-pointer flex-col items-center ${
+                          spread.layout === 'portrait-trio' && slotIdx === 1
+                            ? 'lg:-translate-y-2'
+                            : ''
+                        }`}
+                      >
+                        <div className="relative w-full overflow-hidden rounded-xl bg-[#EAE8E3] shadow-[0_18px_40px_-16px_rgba(17,17,17,0.28)] ring-1 ring-white/80 transition-all duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_24px_50px_-14px_rgba(17,17,17,0.34)]">
+                          <div
+                            style={
+                              photo.imageMeta?.width && photo.imageMeta?.height
+                                ? {
+                                    aspectRatio: `${photo.imageMeta.width} / ${photo.imageMeta.height}`,
+                                  }
+                                : undefined
+                            }
+                            className={`relative overflow-hidden ${
+                              photo.imageMeta?.width && photo.imageMeta?.height
+                                ? ''
+                                : getImageAspectClasses(photo.aspect)
+                            }`}
+                          >
+                            <SmartImage
+                              src={photo.thumbSrc ?? photo.src}
+                              blurDataUrl={photo.blurDataUrl}
+                              loading={pageIdx < 2 ? 'eager' : 'lazy'}
+                              alt={photo.title[lang]}
+                              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                            />
+
+                            {/* Diagonal Mirror-Glass Hover Sheen */}
+                            <span
+                              aria-hidden="true"
+                              className="album-hover-glint pointer-events-none absolute inset-y-0 left-0 z-10 w-[50%]"
+                            />
+
+                            <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/62 via-black/15 to-transparent p-5 opacity-0 transition-opacity duration-400 group-hover:opacity-100">
+                              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#E6BC82] uppercase">
+                                {catLabel}
+                              </p>
+                              <h3 className="mt-1 text-[17px] font-bold text-white">
+                                {photo.title[lang]}
+                              </h3>
+                              <p className="mt-0.5 text-[11.5px] font-light text-white/80">
+                                {[photo.location[lang], photo.lens]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Subtle Mirror Reflection Strip Under Album Print */}
                         <div
-                          style={
-                            photo.imageMeta?.width && photo.imageMeta?.height
-                              ? {
-                                  aspectRatio: `${photo.imageMeta.width} / ${photo.imageMeta.height}`,
-                                }
-                              : undefined
-                          }
-                          className={`relative overflow-hidden ${
-                            photo.imageMeta?.width && photo.imageMeta?.height
-                              ? ''
-                              : getImageAspectClasses(photo.aspect)
-                          }`}
+                          aria-hidden="true"
+                          className="album-mirror-reflection-mask pointer-events-none relative mt-[2px] h-7 w-full overflow-hidden rounded-t-md opacity-60 transition-opacity duration-400 group-hover:opacity-80 sm:h-9"
                         >
                           <SmartImage
                             src={photo.thumbSrc ?? photo.src}
                             blurDataUrl={photo.blurDataUrl}
-                            loading={pageIdx < 2 ? 'eager' : 'lazy'}
-                            alt={photo.title[lang]}
-                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                          />
-
-                          {/* Diagonal Mirror-Glass Hover Sheen */}
-                          <span
-                            aria-hidden="true"
-                            className="album-hover-glint pointer-events-none absolute inset-y-0 left-0 z-10 w-[50%]"
+                            loading="lazy"
+                            alt=""
+                            className="absolute inset-0 h-full w-full -scale-y-100 object-cover object-bottom blur-[1.2px] saturate-90"
                           />
                         </div>
-                      </div>
 
-                      {/* Subtle Mirror Reflection Strip Under Album Print */}
-                      <div
-                        aria-hidden="true"
-                        className="album-mirror-reflection-mask pointer-events-none relative mt-[2px] h-7 w-full overflow-hidden rounded-t-md opacity-60 transition-opacity duration-400 group-hover:opacity-80 sm:h-9"
-                      >
-                        <SmartImage
-                          src={photo.thumbSrc ?? photo.src}
-                          blurDataUrl={photo.blurDataUrl}
-                          loading="lazy"
-                          alt=""
-                          className="absolute inset-0 h-full w-full -scale-y-100 object-cover object-bottom blur-[1.2px] saturate-90"
-                        />
-                      </div>
-                    </article>
-                  ))}
+                        <div className="mt-2.5 flex w-full items-baseline justify-between gap-3 px-1">
+                          <h3 className="truncate text-[14px] font-semibold text-[#111111] transition-colors group-hover:text-[#A97741]">
+                            {photo.title[lang]}
+                          </h3>
+                          <span className="shrink-0 text-[11px] font-normal text-[#7E786E]">
+                            {photo.year}
+                          </span>
+                        </div>
+                      </article>
+                    )
+                  })}
                 </div>
               </motion.div>
             )
           })}
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[1400px] px-6 pb-20 sm:px-10 sm:pb-24 lg:px-14">
+          <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3 xl:columns-4">
+            {filteredPhotos.map((photo, index) => {
+              const displayNum = String(index + 1).padStart(2, '0')
+              const catLabel =
+                state.categories.find((c) => c.id === photo.category)?.shortLabel[
+                  lang
+                ] ?? ''
+
+              return (
+                <article
+                  key={photo.id}
+                  onClick={() => onSelectPhoto(photo, false)}
+                  style={
+                    photo.imageMeta?.width && photo.imageMeta?.height
+                      ? {
+                          aspectRatio: `${photo.imageMeta.width} / ${photo.imageMeta.height}`,
+                        }
+                      : undefined
+                  }
+                  className={`group relative break-inside-avoid cursor-pointer overflow-hidden rounded-lg bg-[#EAE8E3] shadow-[0_10px_28px_-14px_rgba(17,17,17,0.18)] ${
+                    photo.imageMeta?.width && photo.imageMeta?.height
+                      ? ''
+                      : getImageAspectClasses(photo.aspect)
+                  }`}
+                >
+                  <SmartImage
+                    src={photo.thumbSrc ?? photo.src}
+                    blurDataUrl={photo.blurDataUrl}
+                    loading={index < 8 ? 'eager' : 'lazy'}
+                    alt={photo.title[lang]}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  />
+                  {/* Subtle Mirror-Glass Hover Sheen */}
+                  <span
+                    aria-hidden="true"
+                    className="album-hover-glint pointer-events-none absolute inset-y-0 left-0 z-10 w-[50%]"
+                  />
+                  <div className="absolute inset-0 flex flex-col justify-between bg-black/0 p-5 opacity-0 transition-all duration-400 group-hover:bg-black/58 group-hover:opacity-100">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-[2px] w-6 bg-[#C48F56]" />
+                        <span className="text-[24px] leading-none font-extralight text-white/45">
+                          {displayNum}
+                        </span>
+                      </div>
+                      <h3 className="mt-2.5 text-[17px] font-bold text-white">
+                        {photo.title[lang]}
+                      </h3>
+                      <p className="mt-1 text-[10.5px] font-medium tracking-[0.14em] text-[#C48F56] uppercase">
+                        {catLabel}
+                      </p>
+                    </div>
+                    <p className="text-[11.5px] font-light text-white/80">
+                      {photo.location[lang]}
+                    </p>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
         </div>
       )}
 
