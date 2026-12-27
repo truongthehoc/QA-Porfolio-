@@ -742,8 +742,6 @@ export function HeroExhibition({
   const ambientBackdropUrl =
     resolvedBackdropSrc || focusedPhoto?.blurDataUrl || ''
   const activeFocus = focusedPhoto ?? leadPhoto
-  const focusCategoryLabel =
-    categories.find((c) => c.id === activeFocus.category)?.shortLabel[lang] ?? ''
   const currentCounter = String(safeIndex + 1).padStart(2, '0')
   const totalCounter = String(totalSpreads).padStart(2, '0')
 
@@ -838,31 +836,6 @@ export function HeroExhibition({
 
       {/* Full-Width Stage Inner Flex Column */}
       <div className="relative z-10 flex w-full flex-1 flex-col">
-        {/* Top Editorial Album Header Strip */}
-        <div className="relative z-20 flex w-full shrink-0 items-center justify-between gap-4 px-4 pt-3.5 pb-1 sm:px-8 sm:pt-4 lg:px-12 lg:pt-5 xl:px-16">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden h-[1.5px] w-6 shrink-0 bg-[#C48F56] sm:inline-block" />
-            <div className="min-w-0">
-              <p className="text-[9.5px] font-semibold tracking-[0.22em] text-[#8F602B] uppercase sm:text-[10px]">
-                {UI_COPY.hero.dynamicAlbumBadge[lang]}
-                {focusCategoryLabel ? ` · ${focusCategoryLabel}` : ''}
-              </p>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.h1
-                  key={`${activeFocus.id}-${lang}`}
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.28, ease: ENTER_EASE }}
-                  className="truncate text-[16px] leading-snug font-bold tracking-[-0.015em] text-[#111111] sm:text-[19px] lg:text-[22px]"
-                >
-                  {activeFocus.title[lang]}
-                </motion.h1>
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-
         {/* Multi-Photo Orientation-Aware Mirror Stage */}
         <div className="relative z-10 min-h-0 w-full flex-1 overflow-hidden sm:overflow-visible">
           {/* Mobile Symmetrical Left / Right Navigation Arrows */}
@@ -936,17 +909,11 @@ export function HeroExhibition({
 
         {/* Dedicated Full-Width Bottom Frosted-Glass Album Control Bar (Hidden on Mobile) */}
         <div className="relative z-20 hidden w-full shrink-0 items-center justify-between gap-3 px-8 pt-1 pb-16 sm:flex lg:px-12 lg:pb-6 xl:px-16">
-            {/* Left: Spread Counter & Story Excerpt */}
+            {/* Left: Spread Counter */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="shrink-0 whitespace-nowrap rounded-full border border-white/85 bg-white/76 px-3 py-1 text-[10.5px] font-semibold tracking-[0.14em] text-[#111111] shadow-[0_4px_14px_rgba(17,17,17,0.07)] backdrop-blur-md tabular-nums">
                 {currentCounter} / {totalCounter}
               </span>
-
-              <p className="hidden max-w-[340px] truncate text-[12px] font-normal text-[#4C4842] xl:block">
-                {[activeFocus.location[lang], activeFocus.camera, activeFocus.lens]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
             </div>
 
             {/* Center: Animated Album Timeline & Spread Selectors (Desktop) */}
