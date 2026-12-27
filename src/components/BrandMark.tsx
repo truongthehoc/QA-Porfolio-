@@ -49,8 +49,8 @@ export function BrandMark({ brand, size = 'nav' }: BrandMarkProps) {
 
   const textClass =
     size === 'footer'
-      ? 'font-script translate-y-[2px] pr-1 text-[46px] leading-none font-normal tracking-[0.01em] text-[#B56B27] normal-case sm:text-[52px]'
-      : 'font-script max-w-[220px] translate-y-[2px] truncate pr-1 text-[34px] leading-none font-normal tracking-[0.01em] text-[#B56B27] normal-case transition-colors duration-300 sm:max-w-[360px] sm:text-[38px] lg:max-w-none'
+      ? 'font-script translate-y-[2px] pr-1 text-[40px] leading-none font-normal tracking-[0.01em] text-[#B56B27] normal-case sm:text-[44px]'
+      : 'font-script max-w-[220px] translate-y-[2px] truncate pr-1 text-[29px] leading-none font-normal tracking-[0.01em] text-[#B56B27] normal-case transition-colors duration-300 sm:max-w-[360px] sm:text-[32px] lg:max-w-none'
 
   return (
     <>
