@@ -101,7 +101,7 @@ function interleaveSpreads(
  * full portfolio works list:
  * - PC (desktop): 2–3 portraits per spread, 1–2 landscapes per spread
  * - Tablet: 2 portraits per spread, 1 landscape per spread
- * - Mobile: 1 photo per spread so every frame remains crisp and uncropped
+ * - Mobile: 2 landscapes per spread (stacked vertically), 1 portrait per spread
  */
 export function buildRandomAlbumSpreads(
   photos: PhotoItem[],
@@ -112,26 +112,53 @@ export function buildRandomAlbumSpreads(
   if (photos.length === 0) return []
 
   if (viewport === 'mobile') {
-    const shuffled = shuffleArray(photos)
-    if (
-      avoidFirstPhotoId &&
-      shuffled.length > 1 &&
-      shuffled[0].id === avoidFirstPhotoId
-    ) {
-      const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1))
-      ;[shuffled[0], shuffled[swapIdx]] = [shuffled[swapIdx], shuffled[0]]
+    const portraitPool: PhotoItem[] = []
+    const landscapePool: PhotoItem[] = []
+
+    for (const photo of shuffleArray(photos)) {
+      if (getPhotoOrientation(photo) === 'landscape') {
+        landscapePool.push(photo)
+      } else {
+        portraitPool.push(photo)
+      }
     }
 
-    return shuffled.map((photo, idx) => {
-      const orient = getPhotoOrientation(photo)
-      const isLandscape = orient === 'landscape'
-      return {
-        id: `spread-${cycleSeed}-m-${idx}-${photo.id}`,
-        layout: isLandscape ? 'landscape-solo' : 'portrait-solo',
-        orientation: isLandscape ? 'landscape' : 'portrait',
-        photos: [photo],
-      }
-    })
+    const portraitSpreads: AlbumSpread[] = portraitPool.map((photo, idx) => ({
+      id: `spread-${cycleSeed}-mp-${idx}-${photo.id}`,
+      layout: 'portrait-solo',
+      orientation: 'portrait',
+      photos: [photo],
+    }))
+
+    const landscapeSpreads: AlbumSpread[] = []
+    for (let i = 0; i < landscapePool.length; i += 2) {
+      const slice = landscapePool.slice(i, i + 2)
+      landscapeSpreads.push({
+        id: `spread-${cycleSeed}-ml-${landscapeSpreads.length}-${slice.map((s) => s.id).join('_')}`,
+        layout: slice.length >= 2 ? 'landscape-duo' : 'landscape-solo',
+        orientation: 'landscape',
+        photos: slice,
+      })
+    }
+
+    const combined = interleaveSpreads(
+      shuffleArray(portraitSpreads),
+      shuffleArray(landscapeSpreads)
+    )
+
+    if (
+      avoidFirstPhotoId &&
+      combined.length > 1 &&
+      combined[0].photos.some((p) => p.id === avoidFirstPhotoId)
+    ) {
+      const altIdx = combined.findIndex(
+        (s, i) => i > 0 && !s.photos.some((p) => p.id === avoidFirstPhotoId)
+      )
+      const swapIdx = altIdx > 0 ? altIdx : 1
+      ;[combined[0], combined[swapIdx]] = [combined[swapIdx], combined[0]]
+    }
+
+    return combined
   }
 
   const portraitPool: PhotoItem[] = []

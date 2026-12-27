@@ -329,8 +329,10 @@ function getFrameSizingClasses(
       }
     case 'landscape-duo':
       return {
-        slotWrapper: 'flex min-w-0 flex-1 max-w-[49%] justify-center',
-        image: 'max-h-[min(calc(100vh-295px),485px)]',
+        slotWrapper:
+          'flex min-w-0 w-full max-w-full justify-center sm:w-auto sm:flex-1 sm:max-w-[49%]',
+        image:
+          'max-h-[min(calc((100dvh-310px)/2),230px)] sm:max-h-[min(calc(100vh-295px),485px)]',
         staggerOffset: '',
       }
     case 'landscape-solo':
@@ -361,6 +363,7 @@ function MirrorAlbumFrame({
   isMotionPlaying,
   isPaused,
   transitionPreset,
+  hideReflectionOnMobile = false,
   onHoverPhoto,
   onSelectPhoto,
 }: {
@@ -373,6 +376,7 @@ function MirrorAlbumFrame({
   isMotionPlaying: boolean
   isPaused: boolean
   transitionPreset: TransitionPreset
+  hideReflectionOnMobile?: boolean
   onHoverPhoto: (photo: PhotoItem | null) => void
   onSelectPhoto: (photo: PhotoItem) => void
 }) {
@@ -474,13 +478,17 @@ function MirrorAlbumFrame({
         {/* Soft Contact Shadow Between Print & Mirror Plane */}
         <span
           aria-hidden="true"
-          className="pointer-events-none -mt-0.5 h-2 w-[84%] rounded-full bg-black/20 blur-[6px] transition-all duration-500 group-hover:w-[76%] group-hover:opacity-65"
+          className={`pointer-events-none -mt-0.5 h-2 w-[84%] rounded-full bg-black/20 blur-[6px] transition-all duration-500 group-hover:w-[76%] group-hover:opacity-65 ${
+            hideReflectionOnMobile ? 'hidden sm:block' : ''
+          }`}
         />
 
         {/* Real Inverted Mirror Reflection ("Ánh Gương") Underneath Frame */}
         <div
           aria-hidden="true"
-          className="album-mirror-reflection-mask pointer-events-none relative mt-[1px] h-[36px] w-full shrink-0 overflow-hidden rounded-t-lg transition-all duration-500 group-hover:translate-y-1 group-hover:opacity-75 sm:h-[58px] lg:h-[72px]"
+          className={`album-mirror-reflection-mask pointer-events-none relative mt-[1px] h-[36px] w-full shrink-0 overflow-hidden rounded-t-lg transition-all duration-500 group-hover:translate-y-1 group-hover:opacity-75 sm:h-[58px] lg:h-[72px] ${
+            hideReflectionOnMobile ? 'hidden sm:block' : ''
+          }`}
         >
           {resolvedSrc && (
             <img
@@ -745,7 +753,7 @@ export function HeroExhibition({
       : currentSpread.layout === 'portrait-duo'
         ? 'flex w-full max-w-[1440px] items-end justify-center gap-6 sm:gap-9 lg:gap-14'
         : currentSpread.layout === 'landscape-duo'
-          ? 'flex w-full max-w-[1760px] items-end justify-center gap-5 lg:gap-8 xl:gap-10'
+          ? 'flex w-full max-w-[1760px] flex-col items-center justify-center gap-3 sm:flex-row sm:items-end sm:gap-5 lg:gap-8 xl:gap-10'
           : 'flex w-full max-w-[1480px] items-end justify-center'
 
   return (
@@ -912,6 +920,10 @@ export function HeroExhibition({
                       isMotionPlaying={isMotionPlaying}
                       isPaused={isPaused}
                       transitionPreset={transitionPreset}
+                      hideReflectionOnMobile={
+                        currentSpread.layout === 'landscape-duo' &&
+                        slotIdx < currentSpread.photos.length - 1
+                      }
                       onHoverPhoto={setHoveredPhoto}
                       onSelectPhoto={(p) => onSelectPhoto(p, false)}
                     />
